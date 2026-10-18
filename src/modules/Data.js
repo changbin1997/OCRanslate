@@ -218,58 +218,57 @@ module.exports = class Data {
 
   /**
    * 初始化数据库表结构
+   * - 使用 CREATE TABLE IF NOT EXISTS 建表，单条语句即可完成“存在检查 + 创建”，原子且高效
+   * - 通过唯一索引保证选项名唯一，配合 INSERT OR IGNORE 自动补齐缺失的默认选项
    * @returns {Promise<Object>} 返回初始化结果 {result, msg}
    */
   async init() {
-    // 检查选项数据表是否存在
-    const optionsTable = await this.optionsTableExists();
-    if (optionsTable.result !== 'success') return optionsTable;
-    // 如果不存在就创建数据表
-    if (optionsTable.count < 1) {
-      const createTable = await this.createOptionsTable();
-      // 创建失败
-      if (createTable.result !== 'success') return createTable;
-      if (createTable.count < 1) return { result: 'error', msg: '无法创建选项数据表！' };
-      // 创建成功就写入默认选项数据
-      const insertData = await this.insertOptions();
-      if (insertData.result !== 'success') return insertData;
-      if (insertData.count < 27) return { result: 'error', msg: '无法写入默认选项数据！' };
-    }
+    const sql = `
+    CREATE TABLE IF NOT EXISTS ocr_options (
+    name VARCHAR (250) NOT NULL,
+    value VARCHAR (300) NOT NULL DEFAULT ""
+    );
+    CREATE TABLE IF NOT EXISTS ocr_history (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR (50) NOT NULL,
+    provider VARCHAR (50) NOT NULL,
+    ocr_time INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS translation_history (
+    id INTEGER PRIMARY KEY,
+    provider VARCHAR (50) NOT NULL,
+    translation_time INTEGER NOT NULL DEFAULT 0,
+    word_count INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS favorites (
+    id INTEGER PRIMARY KEY,
+    language1 VARCHAR (10) NOT NULL,
+    language2 VARCHAR (10) NOT NULL,
+    src VARCHAR NOT NULL,
+    dst VARCHAR NOT NULL,
+    created INTEGER NOT NULL DEFAULT 0,
+    provider VARCHAR (30) NOT NULL
+    );
+    -- 确保选项名唯一（兼容旧版数据库，其选项表没有唯一约束）
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_ocr_options_name ON ocr_options (name);
+    `;
 
-    // 检查 OCR 历史记录数据表是否存在
-    const ocrTable = await this.ocrHistoryTableExists();
-    if (ocrTable.result !== 'success') return ocrTable;
-    // 不存在就创建
-    if (ocrTable.count < 1) {
-      const createTable = await this.createOcrHistoryTable();
-      // 创建失败
-      if (createTable.result !== 'success') return createTable;
-      if (createTable.count < 1) return { result: 'error', msg: '无法创建 OCR 记录数据表！' };
-    }
-
-    // 检查翻译历史记录数据表是否存在
-    const translationTable = await this.translationHistoryTableExists();
-    if (translationTable.result !== 'success') return translationTable;
-    // 不存在就创建
-    if (translationTable.count < 1) {
-      const createTable = await this.createTranslationHistoryTable();
-      // 创建失败
-      if (createTable.result !== 'success') return createTable;
-      if (createTable.count < 1) return { result: 'error', msg: '无法创建翻译记录数据表！' };
-    }
-
-    // 检查收藏数据表是否存在
-    const favoritesTable = await this.favoritesTableExists();
-    if (favoritesTable.result !== 'success') return favoritesTable;
-    // 不存在就创建
-    if (favoritesTable.count < 1) {
-      const createTable = this.createFavoritesTable();
-      // 创建失败
-      if (createTable.result !== 'success') return createTable;
-      if (createTable.count < 1) return { result: 'error', msg: '无法创建收藏数据表！' };
-    }
-
-    return { result: 'success' };
+    return new Promise(resolve => {
+      // 一次性执行所有建表语句，避免多次往返查询
+      this.db.exec(sql, async err => {
+        if (err) {
+          resolve({ result: 'error', msg: err.message });
+          return false;
+        }
+        // 补齐缺失的默认选项，已有选项不会被覆盖或重复插入
+        const insertResult = await this.insertOptions();
+        if (insertResult.result !== 'success') {
+          resolve(insertResult);
+          return false;
+        }
+        resolve({ result: 'success' });
+      });
+    });
   }
 
   /**
@@ -362,7 +361,7 @@ module.exports = class Data {
     });
 
     const sql = `
-    INSERT INTO ocr_options
+    INSERT OR IGNORE INTO ocr_options
     (name, value)
     VALUES
     ${sqlPlaceholder.join(',')}
@@ -374,30 +373,6 @@ module.exports = class Data {
           return false;
         }
         resolve({ result: 'success', count: this.changes });
-      });
-    });
-  }
-
-  /**
-   * 创建选项数据表
-   * @returns {Promise<Object>} 返回表创建结果 {result, count/msg}
-   */
-  createOptionsTable() {
-    const sql = `
-    CREATE TABLE ocr_options (
-    name VARCHAR (250) NOT NULL,
-    value VARCHAR (300) NOT NULL DEFAULT ""
-    )
-    `;
-    return new Promise(resolve => {
-      this.db.run(sql, async err => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        // 查询是否创建成功
-        const result = await this.optionsTableExists();
-        resolve(result);
       });
     });
   }
@@ -425,79 +400,6 @@ module.exports = class Data {
           return false;
         }
         resolve({ result: 'success', count: this.changes });
-      });
-    });
-  }
-
-  /**
-   * 创建收藏数据表
-   * @returns {Promise<Object>} 返回表创建结果 {result, count/msg}
-   */
-  createFavoritesTable() {
-    const sql = `
-    CREATE TABLE favorites (
-    id INTEGER PRIMARY KEY,
-    language1 VARCHAR (10) NOT NULL,
-    language2 VARCHAR (10) NOT NULL,
-    src VARCHAR NOT NULL,
-    dst VARCHAR NOT NULL,
-    created INTEGER NOT NULL DEFAULT 0,
-    provider VARCHAR (30) NOT NULL
-    )
-    `;
-    return new Promise(resolve => {
-      this.db.run(sql, async err => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        const result = await this.favoritesTableExists();
-        resolve(result);
-      });
-    });
-  }
-
-  /**
-   * 检查收藏数据表是否存在
-   * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
-   */
-  favoritesTableExists() {
-    const sql = `
-    SELECT COUNT(*) FROM sqlite_master
-    WHERE type="table" AND name="favorites"
-    `;
-    return new Promise(resolve => {
-      this.db.get(sql, (err, row) => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: row['COUNT(*)'] });
-      });
-    });
-  }
-
-  /**
-   * 创建 OCR 历史记录数据表
-   * @returns {Promise<Object>} 返回表创建结果 {result, count/msg}
-   */
-  createOcrHistoryTable() {
-    const sql = `
-    CREATE TABLE ocr_history (
-    id INTEGER PRIMARY KEY,
-    name VARCHAR (50) NOT NULL,
-    provider VARCHAR (50) NOT NULL,
-    ocr_time INTEGER NOT NULL DEFAULT 0
-    )
-    `;
-    return new Promise(resolve => {
-      this.db.run(sql, async err => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        const result = await this.ocrHistoryTableExists();
-        resolve(result);
       });
     });
   }
@@ -879,31 +781,6 @@ module.exports = class Data {
   }
 
   /**
-   * 创建翻译历史记录数据表
-   * @returns {Promise<Object>} 返回表创建结果 {result, count/msg}
-   */
-  createTranslationHistoryTable() {
-    const sql = `
-    CREATE TABLE translation_history (
-    id INTEGER PRIMARY KEY,
-    provider VARCHAR (50) NOT NULL,
-    translation_time INTEGER NOT NULL DEFAULT 0,
-    word_count INTEGER NOT NULL
-    )
-    `;
-    return new Promise((resolve, reject) => {
-      this.db.run(sql, async err => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        const result = await this.translationHistoryTableExists();
-        resolve(result);
-      });
-    });
-  }
-
-  /**
    * 清空指定提供商的翻译历史记录
    * @param {string} provider 服务提供商名称
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
@@ -1062,66 +939,4 @@ module.exports = class Data {
     return {baidu: baidu, tencent: tencent, xunfei: xunfei, youdao: youdao, ali: ali};
   }
 
-  /**
-   * 检查 OCR 历史记录数据表是否存在
-   * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
-   */
-  ocrHistoryTableExists() {
-    // 查询出 OCR 历史表格的数量
-    const sql = `
-    SELECT COUNT(*) FROM sqlite_master
-    WHERE type="table" AND name="ocr_history"
-    `;
-    return new Promise(resolve => {
-      this.db.get(sql, (err, row) => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: row['COUNT(*)'] });
-      });
-    });
-  }
-
-  /**
-   * 检查翻译历史记录数据表是否存在
-   * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
-   */
-  translationHistoryTableExists() {
-    // 查询出翻译记录表格的数量
-    const sql = `
-    SELECT COUNT(*) FROM sqlite_master
-    WHERE type="table" AND name="translation_history"
-    `;
-    return new Promise(resolve => {
-      this.db.get(sql, (err, row) => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: row['COUNT(*)'] });
-      });
-    });
-  }
-
-  /**
-   * 检查选项数据表是否存在
-   * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
-   */
-  optionsTableExists() {
-    // 查询出选项表格的数量
-    const sql = `
-    SELECT COUNT(*) FROM sqlite_master
-    WHERE type="table" AND name="ocr_options"
-    `;
-    return new Promise(resolve => {
-      this.db.get(sql, (err, row) => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: row['COUNT(*)'] });
-      });
-    });
-  }
 };
