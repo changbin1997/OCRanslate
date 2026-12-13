@@ -1,6 +1,15 @@
-const sqlite3 = require('sqlite3');
 const path = require('path');
 const Datetime = require('./Datetime');
+
+// 使用 Node.js 内置的 SQLite 模块（Electron 45 内置 Node 24，已自带 node:sqlite）
+// 该模块属于同步 API，本文件统一用 async/await 包装，保证对外返回 Promise 的形状与原先一致
+let DatabaseSync = null;
+try {
+  ({ DatabaseSync } = require('node:sqlite'));
+} catch (err) {
+  // 当前运行时没有内置 SQLite 模块（例如 Electron 内置的 Node 版本过低）
+  DatabaseSync = null;
+}
 
 module.exports = class Data {
   db = null;
@@ -10,13 +19,101 @@ module.exports = class Data {
    * 初始化数据库
    */
   constructor() {
+    // 运行时没有内置 SQLite 模块
+    if (DatabaseSync === null) {
+      this.dbErr = new Error('当前运行环境不支持 node:sqlite 模块，请升级 Electron 版本！');
+      return;
+    }
+
     const dbName = path.join(process.cwd(), 'data.db'); // 数据库名
-    // 打开数据库
-    this.db = new sqlite3.Database(dbName, err => {
-      if (err !== null) {
-        this.dbErr = err;
+    // 打开数据库（同步打开，打开失败直接抛出异常）
+    try {
+      this.db = new DatabaseSync(dbName, {
+        // 数据库被其它进程占用时等待 5 秒，避免瞬间抛出 SQLITE_BUSY
+        timeout: 5000
+      });
+    } catch (err) {
+      this.dbErr = err;
+    }
+  }
+
+  /**
+   * 把 JS 值转换为 SQLite 可绑定的参数
+   * - undefined 会被 node:sqlite 拒绝，统一转为 null
+   * - undefined 之外的值原样返回
+   * @param {Array} values 参数数组
+   * @returns {Array} 可绑定到 SQLite 的参数数组
+   */
+  static _bind(values) {
+    return values.map(value => (value === undefined ? null : value));
+  }
+
+  /**
+   * 执行写入语句
+   * @param {string} sql SQL 语句
+   * @param {Array} [values=[]] 参数
+   * @returns {Object} 返回 {changes, lastID}
+   */
+  _run(sql, values = []) {
+    const statement = this.db.prepare(sql);
+    const info = statement.run(...Data._bind(values));
+    return { changes: info.changes, lastID: info.lastInsertRowid };
+  }
+
+  /**
+   * 查询单条记录
+   * @param {string} sql SQL 语句
+   * @param {Array} [values=[]] 参数
+   * @returns {Object|undefined} 返回单行数据，没有数据时返回 undefined
+   */
+  _get(sql, values = []) {
+    const statement = this.db.prepare(sql);
+    return statement.get(...Data._bind(values));
+  }
+
+  /**
+   * 查询多条记录
+   * @param {string} sql SQL 语句
+   * @param {Array} [values=[]] 参数
+   * @returns {Array} 返回数据行数组
+   */
+  _all(sql, values = []) {
+    const statement = this.db.prepare(sql);
+    return statement.all(...Data._bind(values));
+  }
+
+  /**
+   * 执行多条 SQL 语句（不返回查询结果）
+   * @param {string} sql SQL 语句
+   * @returns {void}
+   */
+  _exec(sql) {
+    this.db.exec(sql);
+  }
+
+  /**
+   * 按名称统计使用量（OCR 总览数据的公共逻辑）
+   * @param {Array} sqlList 包含 name、sql、values 的查询列表
+   * @returns {Promise<Array>} 返回 [{name, count}] 数组的 Promise
+   */
+  _countOverview(sqlList) {
+    const dataList = []; // 用来存储查询出的数据
+
+    for (let i = 0; i < sqlList.length; i++) {
+      const item = sqlList[i];
+      let count = 0;
+      try {
+        const row = this._get(item.sql, item.values);
+        // 统计结果没有别名，列名就是 COUNT(*)
+        count = row === undefined ? 0 : row['COUNT(*)'];
+      } catch (err) {
+        // 单条统计出错不影响其它统计项，与旧实现保持一致（不中断整个总览）
+        count = 0;
       }
-    });
+      dataList.push({ name: item.name, count: count });
+    }
+
+    return Promise.resolve(dataList);
   }
 
   /**
@@ -24,34 +121,28 @@ module.exports = class Data {
    * @param {number} id 收藏记录 ID
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
    */
-  deleteFavorite(id) {
+  async deleteFavorite(id) {
     const sql = 'DELETE FROM favorites WHERE id = ?';
-    return new Promise(resolve => {
-      this.db.run(sql, [id], function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: this.changes });
-      });
-    });
+    try {
+      const info = this._run(sql, [id]);
+      return { result: 'success', count: info.changes };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
    * 获取翻译收藏数量
    * @returns {Promise<number>} 返回收藏数量的 Promise
    */
-  favoritesCount() {
+  async favoritesCount() {
     const sql = 'SELECT COUNT(*) AS count FROM favorites';
-    return new Promise(resolve => {
-      this.db.get(sql, (err, row) => {
-        if (err) {
-          resolve(0);
-        }else {
-          resolve(row.count);
-        }
-      });
-    });
+    try {
+      const row = this._get(sql);
+      return row.count;
+    } catch (err) {
+      return 0;
+    }
   }
 
   /**
@@ -70,20 +161,17 @@ module.exports = class Data {
     LIMIT ?, ?
     `;
 
-    return new Promise(resolve => {
-      this.db.all(sql, [page, 10], (err, rows) => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        // 时间戳格式化
-        for (let i = 0; i < rows.length; i++) {
-          rows[i].created = Datetime.timestampFormat(rows[i].created);
-        }
+    try {
+      const rows = this._all(sql, [page, 10]);
+      // 时间戳格式化
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].created = Datetime.timestampFormat(rows[i].created);
+      }
 
-        resolve({ result: 'success', count: count, list: rows });
-      });
-    });
+      return { result: 'success', count: count, list: rows };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
@@ -91,7 +179,7 @@ module.exports = class Data {
    * @param {Object} result 翻译结果对象，包含 from、to、trans_result、provider
    * @returns {Promise<Object>} 返回 {result, count, id/msg} 对象的 Promise
    */
-  addToFavorites(result) {
+  async addToFavorites(result) {
     // 获取当前的时间戳
     const timestamp = Datetime.timestamp();
 
@@ -112,15 +200,12 @@ module.exports = class Data {
     // 用于替换 SQL 占位符的数据
     const value = [result.from, result.to, src.join('\n'), dst.join('\n'), timestamp, result.provider];
 
-    return new Promise(resolve => {
-      this.db.run(sql, value, function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: this.changes, id: this.lastID });
-      });
-    });
+    try {
+      const info = this._run(sql, value);
+      return { result: 'success', count: info.changes, id: info.lastID };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
@@ -162,58 +247,53 @@ module.exports = class Data {
    * @param {string} value 选项值
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
    */
-  updateOptionsData(name, value) {
+  async updateOptionsData(name, value) {
     const sql = 'UPDATE ocr_options SET value = ? WHERE name = ?';
-    return new Promise(resolve => {
-      this.db.run(sql, [value, name], function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-        } else {
-          resolve({ result: 'success', count: this.changes });
-        }
-      });
-    });
+    try {
+      const info = this._run(sql, [value, name]);
+      return { result: 'success', count: info.changes };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
    * 获取所有选项配置
    * @returns {Promise<Object>} 返回 {result, options/msg} 对象的 Promise
    */
-  getOptions() {
-    return new Promise(resolve => {
-      this.db.all('SELECT name, value FROM ocr_options', (err, rows) => {
-        if (err) {
-          this.dbErr = err;
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
+  async getOptions() {
+    let rows = [];
+    try {
+      rows = this._all('SELECT name, value FROM ocr_options');
+    } catch (err) {
+      this.dbErr = err;
+      return { result: 'error', msg: err.message };
+    }
 
-        const options = {}; // 用来存储转换后的选项
-        rows.forEach(item => {
-          // 把选项名和选项值传给 options
-          options[item.name] = item.value;
-        });
-        // 把 Boolean 类型的选项值转为 Boolean
-        options.keyF1Enable = Boolean(Number(options.keyF1Enable));
-        options.keyF2Enable = Boolean(Number(options.keyF2Enable));
-        options.ocrAutoVoice = Boolean(Number(options.ocrAutoVoice));
-        options.translationAutoVoice = Boolean(Number(options.translationAutoVoice));
-        options.autoTranslation = Boolean(Number(options.autoTranslation));
-        options.specificArea = Boolean(Number(options.specificArea));
-        options.clipboardTranslation = Boolean(Number(options.clipboardTranslation));
-        options.keySound = Boolean(Number(options.keySound));
-        // 把 Number 类型的值转为 Number
-        options.ocrVoiceSpeed = Number(options.ocrVoiceSpeed);
-        options.ocrVoiceVolume = Number(options.ocrVoiceVolume);
-        options.translationVoiceVolume = Number(options.translationVoiceVolume);
-        options.translationVoiceSpeed = Number(options.translationVoiceSpeed);
-        options.specificAreaLeft = Number(options.specificAreaLeft);
-        options.specificAreaTop = Number(options.specificAreaTop);
-        options.specificAreaWidth = Number(options.specificAreaWidth);
-        options.specificAreaHeight = Number(options.specificAreaHeight);
-        resolve({ result: 'success', options: options });
-      });
+    const options = {}; // 用来存储转换后的选项
+    rows.forEach(item => {
+      // 把选项名和选项值传给 options
+      options[item.name] = item.value;
     });
+    // 把 Boolean 类型的选项值转为 Boolean
+    options.keyF1Enable = Boolean(Number(options.keyF1Enable));
+    options.keyF2Enable = Boolean(Number(options.keyF2Enable));
+    options.ocrAutoVoice = Boolean(Number(options.ocrAutoVoice));
+    options.translationAutoVoice = Boolean(Number(options.translationAutoVoice));
+    options.autoTranslation = Boolean(Number(options.autoTranslation));
+    options.specificArea = Boolean(Number(options.specificArea));
+    options.clipboardTranslation = Boolean(Number(options.clipboardTranslation));
+    options.keySound = Boolean(Number(options.keySound));
+    // 把 Number 类型的值转为 Number
+    options.ocrVoiceSpeed = Number(options.ocrVoiceSpeed);
+    options.ocrVoiceVolume = Number(options.ocrVoiceVolume);
+    options.translationVoiceVolume = Number(options.translationVoiceVolume);
+    options.translationVoiceSpeed = Number(options.translationVoiceSpeed);
+    options.specificAreaLeft = Number(options.specificAreaLeft);
+    options.specificAreaTop = Number(options.specificAreaTop);
+    options.specificAreaWidth = Number(options.specificAreaWidth);
+    options.specificAreaHeight = Number(options.specificAreaHeight);
+    return { result: 'success', options: options };
   }
 
   /**
@@ -253,29 +333,25 @@ module.exports = class Data {
     CREATE UNIQUE INDEX IF NOT EXISTS idx_ocr_options_name ON ocr_options (name);
     `;
 
-    return new Promise(resolve => {
-      // 一次性执行所有建表语句，避免多次往返查询
-      this.db.exec(sql, async err => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        // 补齐缺失的默认选项，已有选项不会被覆盖或重复插入
-        const insertResult = await this.insertOptions();
-        if (insertResult.result !== 'success') {
-          resolve(insertResult);
-          return false;
-        }
-        resolve({ result: 'success' });
-      });
-    });
+    // 一次性执行所有建表语句，避免多次往返查询
+    try {
+      this._exec(sql);
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
+
+    // 补齐缺失的默认选项，已有选项不会被覆盖或重复插入
+    const insertResult = await this.insertOptions();
+    if (insertResult.result !== 'success') return insertResult;
+
+    return { result: 'success' };
   }
 
   /**
    * 写入默认选项数据
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
    */
-  insertOptions() {
+  async insertOptions() {
     // 默认选项
     const options = {
       tesseractOcrLanguageSelected: 'chi_sim',
@@ -366,15 +442,12 @@ module.exports = class Data {
     VALUES
     ${sqlPlaceholder.join(',')}
     `;
-    return new Promise(resolve => {
-      this.db.run(sql, values, function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: this.changes });
-      });
-    });
+    try {
+      const info = this._run(sql, values);
+      return { result: 'success', count: info.changes };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
@@ -383,7 +456,7 @@ module.exports = class Data {
    * @param {string} ocrType OCR 识别类型
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
    */
-  addOcrHistory(provider, ocrType) {
+  async addOcrHistory(provider, ocrType) {
     // 获取时间戳
     const time = Math.round(new Date().getTime() / 1000);
     // 添加数据
@@ -393,32 +466,26 @@ module.exports = class Data {
     VALUES
     (?, ?, ?)
     `;
-    return new Promise(resolve => {
-      this.db.run(sql, [ocrType, provider, time], function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        resolve({ result: 'success', count: this.changes });
-      });
-    });
+    try {
+      const info = this._run(sql, [ocrType, provider, time]);
+      return { result: 'success', count: info.changes };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
    * 获取 OCR 历史记录的数量
    * @returns {Promise<number>} 返回记录数量的 Promise
    */
-  ocrHistoryCount() {
+  async ocrHistoryCount() {
     const sql = 'SELECT COUNT(*) AS count FROM ocr_history';
-    return new Promise(resolve => {
-      this.db.get(sql, (err, row) => {
-        if (err) {
-          resolve(0);
-        } else {
-          resolve(row.count);
-        }
-      });
-    });
+    try {
+      const row = this._get(sql);
+      return row.count;
+    } catch (err) {
+      return 0;
+    }
   }
 
   /**
@@ -443,20 +510,17 @@ module.exports = class Data {
     LIMIT ?, ?
     `;
 
-    return new Promise(async resolve => {
-      this.db.all(sql, [start, count], (err, rows) => {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
-        // 时间戳格式化
-        for (let i = 0; i < rows.length; i++) {
-          rows[i].ocr_time = Datetime.timestampFormat(rows[i].ocr_time);
-        }
+    try {
+      const rows = this._all(sql, [start, count]);
+      // 时间戳格式化
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].ocr_time = Datetime.timestampFormat(rows[i].ocr_time);
+      }
 
-        resolve({ result: 'success', count: ocrHistoryCount, list: rows });
-      });
-    });
+      return { result: 'success', count: ocrHistoryCount, list: rows };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
@@ -464,7 +528,6 @@ module.exports = class Data {
    * @returns {Promise<Array>} 返回包含使用量统计的数组
    */
   getTencentOcrHistoryOverview() {
-    const dataList = []; // 用来存储查询出的数据
     const monthFirstDay = Datetime.monthFirstDayTimestamp();
     // 要执行的 SQL
     const sqlList = [
@@ -531,18 +594,7 @@ module.exports = class Data {
       }
     ];
 
-    return new Promise(resolve => {
-      // 执行 SQL
-      sqlList.forEach(item => {
-        this.db.get(item.sql, item.values, (err, row) => {
-          dataList.push({
-            name: item.name,
-            count: row['COUNT(*)']
-          });
-          if (dataList.length >= sqlList.length) resolve(dataList);
-        });
-      });
-    });
+    return this._countOverview(sqlList);
   }
 
   /**
@@ -550,17 +602,14 @@ module.exports = class Data {
    * @param {string} provider 服务提供商名称
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
    */
-  deleteAllOcrHistory(provider) {
+  async deleteAllOcrHistory(provider) {
     const sql = 'DELETE FROM ocr_history WHERE provider = ?';
-    return new Promise(resolve => {
-      this.db.run(sql, [provider], function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-        } else {
-          resolve({ result: 'success', count: this.changes });
-        }
-      });
-    });
+    try {
+      const info = this._run(sql, [provider]);
+      return { result: 'success', count: info.changes };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
@@ -568,7 +617,6 @@ module.exports = class Data {
    * @returns {Promise<Array>} 返回包含使用量统计的数组
    */
   getYoudaoOcrHistoryOverview() {
-    const dataList = []; // 用来存储查询出的数据
     const monthFirstDay = Datetime.monthFirstDayTimestamp();
     // 要执行的 SQL
     const sqlList = [
@@ -587,18 +635,7 @@ module.exports = class Data {
       }
     ];
 
-    return new Promise(resolve => {
-      // 执行 SQL
-      sqlList.forEach(item => {
-        this.db.get(item.sql, item.values, (err, row) => {
-          dataList.push({
-            name: item.name,
-            count: row['COUNT(*)']
-          });
-          if (dataList.length >= sqlList.length) resolve(dataList);
-        });
-      });
-    });
+    return this._countOverview(sqlList);
   }
 
   /**
@@ -606,7 +643,6 @@ module.exports = class Data {
    * @returns {Promise<Array>} 返回包含使用量统计的数组
    */
   getXunfeiOcrHistoryOverview() {
-    const dataList = []; // 用来存储查询出的数据
     const monthFirstDay = Datetime.monthFirstDayTimestamp();
     // 要执行的 SQL
     const sqlList = [
@@ -625,18 +661,7 @@ module.exports = class Data {
       }
     ];
 
-    return new Promise(resolve => {
-      // 执行 SQL
-      sqlList.forEach(item => {
-        this.db.get(item.sql, item.values, (err, row) => {
-          dataList.push({
-            name: item.name,
-            count: row['COUNT(*)']
-          });
-          if (dataList.length >= sqlList.length) resolve(dataList);
-        });
-      });
-    });
+    return this._countOverview(sqlList);
   }
 
   /**
@@ -644,7 +669,6 @@ module.exports = class Data {
    * @returns {Promise<Array>} 返回包含使用量统计的数组
    */
   getAliOcrHistoryOverview() {
-    const dataList = []; // 用来存储查询出的数据
     const monthFirstDay = Datetime.monthFirstDayTimestamp();
     // 要执行的 SQL
     const sqlList = [
@@ -679,18 +703,7 @@ module.exports = class Data {
       }
     ];
 
-    return new Promise(resolve => {
-      // 执行 SQL
-      sqlList.forEach(item => {
-        this.db.get(item.sql, item.values, (err, row) => {
-          dataList.push({
-            name: item.name,
-            count: row['COUNT(*)']
-          });
-          if (dataList.length >= sqlList.length) resolve(dataList);
-        });
-      });
-    });
+    return this._countOverview(sqlList);
   }
 
   /**
@@ -698,7 +711,6 @@ module.exports = class Data {
    * @returns {Promise<Array>} 返回包含使用量统计的数组
    */
   getBaiduOcrHistoryOverview() {
-    const dataList = []; // 用来存储查询出的数据
     const monthFirstDay = Datetime.monthFirstDayTimestamp();
     // 要执行的 SQL
     const sqlList = [
@@ -733,18 +745,7 @@ module.exports = class Data {
       }
     ];
 
-    return new Promise(resolve => {
-      // 执行 SQL
-      sqlList.forEach(item => {
-        this.db.get(item.sql, item.values, (err, row) => {
-          dataList.push({
-            name: item.name,
-            count: row['COUNT(*)']
-          });
-          if (dataList.length >= sqlList.length) resolve(dataList);
-        });
-      });
-    });
+    return this._countOverview(sqlList);
   }
 
   /**
@@ -753,7 +754,7 @@ module.exports = class Data {
    * @param {number} wordCount 翻译的字数
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
    */
-  addTranslationHistory(provider, wordCount) {
+  async addTranslationHistory(provider, wordCount) {
     // 获取时间戳
     const time = Math.round(new Date().getTime() / 1000);
     // 添加数据
@@ -763,21 +764,17 @@ module.exports = class Data {
     VALUES
     (?, ?, ?)
     `;
-    return new Promise(resolve => {
-      this.db.run(sql, [provider, time, wordCount], function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-          return false;
-        }
+    try {
+      const info = this._run(sql, [provider, time, wordCount]);
 
-        if (this.changes < 1) {
-          resolve({ result: 'error', msg: '无法添加数据！' });
-          return false;
-        }
+      if (info.changes < 1) {
+        return { result: 'error', msg: '无法添加数据！' };
+      }
 
-        resolve({ result: 'success', count: this.changes });
-      });
-    });
+      return { result: 'success', count: info.changes };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
@@ -785,34 +782,28 @@ module.exports = class Data {
    * @param {string} provider 服务提供商名称
    * @returns {Promise<Object>} 返回 {result, count/msg} 对象的 Promise
    */
-  deleteAllTranslationHistory(provider) {
+  async deleteAllTranslationHistory(provider) {
     const sql = 'DELETE FROM translation_history WHERE provider = ?';
-    return new Promise(resolve => {
-      this.db.run(sql, [provider], function (err) {
-        if (err) {
-          resolve({ result: 'error', msg: err.message });
-        } else {
-          resolve({ result: 'success', count: this.changes });
-        }
-      });
-    });
+    try {
+      const info = this._run(sql, [provider]);
+      return { result: 'success', count: info.changes };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
    * 获取翻译历史记录的数量
    * @returns {Promise<number>} 返回记录数量的 Promise
    */
-  getTranslationHistoryCount() {
+  async getTranslationHistoryCount() {
     const sql = 'SELECT COUNT(*) AS count FROM translation_history';
-    return new Promise(resolve => {
-      this.db.get(sql, (err, row) => {
-        if (err) {
-          resolve(0);
-        } else {
-          resolve(row.count);
-        }
-      });
-    });
+    try {
+      const row = this._get(sql);
+      return row.count;
+    } catch (err) {
+      return 0;
+    }
   }
 
   /**
@@ -821,33 +812,31 @@ module.exports = class Data {
    * @param {number} [count=20] 获取数量
    * @returns {Promise<Object>} 返回 {result, count, list/msg} 对象的 Promise
    */
-  getTranslationHistoryList(start = 0, count = 20) {
-    const dataList = {};
+  async getTranslationHistoryList(start = 0, count = 20) {
+    // 获取翻译记录数量
+    const historyCount = await this.getTranslationHistoryCount();
+    if (historyCount < 1) {
+      return { result: 'success', count: 0, list: [] };
+    }
 
-    return new Promise(async resolve => {
-      // 获取翻译记录数量
-      const historyCount = await this.getTranslationHistoryCount();
-      if (historyCount < 1) {
-        resolve({ result: 'success', count: 0, list: [] });
-        return false;
+    // 从 start 开始，查询出 count 条翻译记录
+    const sql = `
+    SELECT id, provider, translation_time, word_count
+    FROM translation_history
+    ORDER BY translation_time DESC
+    LIMIT ?, ?
+    `;
+    try {
+      const rows = this._all(sql, [start, count]);
+      // 时间格式化
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].translation_time = Datetime.timestampFormat(rows[i].translation_time);
       }
 
-      // 从 start 开始，查询出 count 条翻译记录
-      const sql = `
-      SELECT id, provider, translation_time, word_count
-      FROM translation_history
-      ORDER BY translation_time DESC
-      LIMIT ?, ?
-      `;
-      this.db.all(sql, [start, count], (err, rows) => {
-        // 时间格式化
-        for (let i = 0; i < rows.length; i++) {
-          rows[i].translation_time = Datetime.timestampFormat(rows[i].translation_time);
-        }
-
-        resolve({ result: 'success', count: historyCount, list: rows });
-      });
-    });
+      return { result: 'success', count: historyCount, list: rows };
+    } catch (err) {
+      return { result: 'error', msg: err.message };
+    }
   }
 
   /**
@@ -856,21 +845,18 @@ module.exports = class Data {
    * @param {string} [provider='baidu'] 服务提供商名称
    * @returns {Promise<number>} 返回翻译字数的 Promise
    */
-  getTranslationwordCount(start = 0, provider = 'baidu') {
+  async getTranslationwordCount(start = 0, provider = 'baidu') {
     const sql = `
     SELECT SUM(word_count) AS count FROM translation_history
     WHERE translation_time >= ? AND provider = ?
     `;
 
-    return new Promise(resolve => {
-      this.db.get(sql, [start, provider], (error, row) => {
-        if (error) {
-          resolve(0);
-        }else {
-          resolve(row.count === null ? 0 : row.count);
-        }
-      });
-    });
+    try {
+      const row = this._get(sql, [start, provider]);
+      return row.count === null ? 0 : row.count;
+    } catch (err) {
+      return 0;
+    }
   }
 
   /**
@@ -934,9 +920,22 @@ module.exports = class Data {
         name: '本月阿里翻译字数',
         count: await this.getTranslationwordCount(thisMonth, 'ali')
       }
-    ]
+    ];
 
     return {baidu: baidu, tencent: tencent, xunfei: xunfei, youdao: youdao, ali: ali};
   }
 
+  /**
+   * 关闭数据库连接
+   * @returns {void}
+   */
+  close() {
+    if (this.db === null) return false;
+    try {
+      this.db.close();
+      this.db = null;
+    } catch (err) {
+      this.dbErr = err;
+    }
+  }
 };

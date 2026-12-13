@@ -78,6 +78,8 @@ module.exports = class TesseractOcr {
 
     try {
       const result = await Tesseract.recognize(img, language, {
+        // 使用自定义工作线程入口，避开 tesseract.js-core 里构建损坏的 relaxedsimd 版本
+        workerPath: path.join(__dirname, 'tesseract-worker.js'),
         langPath: path.join(process.cwd(), 'tessdata'),
         cacheMethod: 'none',
         gzip: false,
@@ -141,7 +143,9 @@ module.exports = class TesseractOcr {
       // 无论识别是否成功，都清理临时图片文件
       try {
         fs.unlinkSync(tempFile);
-      }catch (_) {}
+      }catch (_) {
+        // 临时文件可能已被占用或删除，清理失败不影响识别结果的返回
+      }
     }
   }
 

@@ -157,7 +157,26 @@ export default {
       if (!this.showGuide) this.clear();
       // 检查 API 是否可用
       if (!this.apiAvailable()) return false;
-      this.submit(ev.dataTransfer.files[0].path);
+      // 获取拖拽进来的文件
+      const file = ev.dataTransfer.files[0];
+      if (file === undefined) return false;
+      // 新版本 Electron 已移除 File.path，需要通过 preload 暴露的 getPathForFile 获取磁盘路径
+      const fileName = window.electronAPI.getPathForFile(file);
+      // 拿不到路径（例如拖进来的不是本地文件）就按不支持处理
+      if (fileName === '') {
+        window.electronAPI.ipcRenderer.invoke('dialog', {
+          name: 'showMessageBox',
+          options: {
+            title: '不支持的图片文件！',
+            message: '无法读取该文件的路径，请使用文件选择或直接粘贴图片！',
+            buttons: ['知道了'],
+            type: 'error',
+            noLink: true
+          }
+        });
+        return false;
+      }
+      this.submit(fileName);
     },
     /**
      * 阻止拖拽相关事件的默认行为和冒泡

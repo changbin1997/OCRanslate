@@ -153,9 +153,11 @@ module.exports = class Ocr {
    * @returns {boolean} 返回是否为图片文件
    */
   static isImage(fileName) {
+    // 参数缺失（例如渲染进程拿不到文件路径）时直接按非图片处理，避免抛出异常
+    if (typeof fileName !== 'string' || fileName === '') return false;
     const extnameList = ['.jpg', '.png', '.jpeg'];
     const extname = path.extname(fileName);
-    return extnameList.indexOf(extname) >= 0;
+    return extnameList.indexOf(extname.toLowerCase()) >= 0;
   }
 
   /**

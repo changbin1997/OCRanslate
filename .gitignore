@@ -30,3 +30,5 @@ pnpm-debug.log*
 
 # PaddleOCR 模型文件
 /paddleocr/
+
+/.workbuddy/

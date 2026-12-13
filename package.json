@@ -20,8 +20,8 @@
     "@vue/cli-plugin-eslint": "~5.0.0",
     "@vue/cli-service": "~5.0.0",
     "core-js": "^3.8.3",
-    "electron": "^19.0.8",
-    "electron-builder": "^23.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "eslint": "^7.32.0",
     "eslint-plugin-vue": "^8.0.3",
     "vue": "^2.6.14",
@@ -59,8 +59,14 @@
     "win": {
       "target": "nsis",
       "legalTrademarks": "changbin1997",
-      "publisherName": "changbin1997",
-      "icon": "src/icon.ico"
+      "icon": "src/icon.ico",
+      "electronLanguages": [
+        "zh-CN",
+        "en-US"
+      ],
+      "signtoolOptions": {
+        "publisherName": "changbin1997"
+      }
     },
     "nsis": {
       "oneClick": false,
@@ -95,7 +101,22 @@
       "!**/data.db",
       "!**/screenshot/**",
       "!**/tessdata/**",
-      "!**/release/**"
+      "!**/release/**",
+      "!**/.tmp*/**",
+      "!**/.workbuddy/**",
+      "!**/paddleocr/**",
+      "!**/node_modules/onnxruntime-node/bin/napi-v6/darwin/**",
+      "!**/node_modules/onnxruntime-node/bin/napi-v6/linux/**",
+      "!**/node_modules/onnxruntime-node/bin/napi-v6/win32/arm64/**",
+      "!**/node_modules/onnxruntime-node/bin/napi-v6/win32/x64/DirectML.dll",
+      "!**/node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxcompiler.dll",
+      "!**/node_modules/onnxruntime-node/bin/napi-v6/win32/x64/dxil.dll",
+      "!**/node_modules/tesseract.js-core/tesseract-core.js",
+      "!**/node_modules/tesseract.js-core/tesseract-core.wasm*",
+      "!**/node_modules/tesseract.js-core/tesseract-core-lstm*",
+      "!**/node_modules/tesseract.js-core/tesseract-core-simd.wasm.js",
+      "!**/node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
+      "!**/node_modules/tesseract.js-core/tesseract-core-relaxedsimd*"
     ],
     "extraFiles": [
       {
@@ -107,16 +128,16 @@
         "to": "resources/app.asar.unpacked/node_modules/screenshot-desktop/lib/win32/app.manifest"
       },
       {
-        "from": "paddleocr/PP-OCRv6_tiny_det.ort",
-        "to": "paddleocr/PP-OCRv6_tiny_det.ort"
+        "from": "paddleocr/PP-OCRv6_small_det.ort",
+        "to": "paddleocr/PP-OCRv6_small_det.ort"
       },
       {
-        "from": "paddleocr/PP-OCRv6_tiny_rec.ort",
-        "to": "paddleocr/PP-OCRv6_tiny_rec.ort"
+        "from": "paddleocr/PP-OCRv6_small_rec.ort",
+        "to": "paddleocr/PP-OCRv6_small_rec.ort"
       },
       {
-        "from": "paddleocr/ppocrv6_tiny_dict.txt",
-        "to": "paddleocr/ppocrv6_tiny_dict.txt"
+        "from": "paddleocr/ppocrv6_dict.txt",
+        "to": "paddleocr/ppocrv6_dict.txt"
       },
       {
         "from": "tessdata/chi_sim.traineddata",
@@ -133,12 +154,11 @@
     ]
   },
   "dependencies": {
-    "axios": "^0.27.2",
+    "axios": "^1.22.0",
     "node-fetch": "^2.7.0",
     "onnxruntime-node": "^1.30.0",
     "ppu-paddle-ocr": "^6.6.0",
     "screenshot-desktop": "^1.15.0",
-    "sqlite3": "^5.0.10",
     "tesseract.js": "^7.0.0"
   }
 }

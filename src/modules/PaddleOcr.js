@@ -21,9 +21,9 @@ if (typeof AbortSignal.timeout !== 'function') {
 
 // 模型文件列表
 const MODEL_FILES = {
-  detection: 'PP-OCRv6_tiny_det.ort',
-  recognition: 'PP-OCRv6_tiny_rec.ort',
-  charactersDictionary: 'ppocrv6_tiny_dict.txt'
+  detection: 'PP-OCRv6_small_det.ort',
+  recognition: 'PP-OCRv6_small_rec.ort',
+  charactersDictionary: 'ppocrv6_dict.txt'
 };
 
 let servicePromise = null; // PaddleOcrService 初始化 Promise
