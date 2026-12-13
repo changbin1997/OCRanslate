@@ -95,8 +95,21 @@ module.exports = class MyApp {
     ];
     // 创建菜单
     tray.setContextMenu(Menu.buildFromTemplate(trayMenu));
+    // 获取全局快捷键的自动执行
+    const key1Auto = this.options.options.key1Auto === '无' ? '' : ` + ${this.options.options.key1Auto}`;
+    const key2Auto = this.options.options.key2Auto === '无' ? '' : ` + ${this.options.options.key2Auto}`;
+    // 设置托盘图标的提示文字
+    let toolTipText = 'OCRanslate\n';
+    // 如果开启了快捷键1
+    if (this.options.options.key1Enable) {
+      toolTipText += `快捷键 ${this.options.options.key1Name} 框选识别区域 + ${this.options.options.key1Function}${key1Auto}\n`;
+    }
+    // 如果开启了快捷键2
+    if (this.options.options.key2Enable) {
+      toolTipText += `快捷键 ${this.options.options.key2Name} 框选识别区域 + ${this.options.options.key2Function}${key2Auto}`;
+    }
     // 托盘图标设置提示文字
-    tray.setToolTip(`OCR识别翻译\n${this.options.options.key1Name}：${this.options.options.key1Function}\n${this.options.options.key2Name}：${this.options.options.key2Function}`);
+    tray.setToolTip(toolTipText);
     // 托盘图标点击
     tray.on('click', () => {
       if (mainWindow.isVisible()) return false;

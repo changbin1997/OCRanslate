@@ -276,8 +276,8 @@ module.exports = class Data {
       options[item.name] = item.value;
     });
     // 把 Boolean 类型的选项值转为 Boolean
-    options.keyF1Enable = Boolean(Number(options.keyF1Enable));
-    options.keyF2Enable = Boolean(Number(options.keyF2Enable));
+    options.key1Enable = Boolean(Number(options.key1Enable));
+    options.key2Enable = Boolean(Number(options.key2Enable));
     options.ocrAutoVoice = Boolean(Number(options.ocrAutoVoice));
     options.translationAutoVoice = Boolean(Number(options.translationAutoVoice));
     options.autoTranslation = Boolean(Number(options.autoTranslation));

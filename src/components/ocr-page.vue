@@ -34,11 +34,32 @@
     </div>
     <div class="ocr-box">
       <!--文件选择和图片显示区域-->
-      <div class="ocr-img-box border-end" @click="showFileDialog" @dragover="preventDefault" @drop="dragFile" tabindex="0" @keydown.enter="showFileDialog" role="button" aria-label="选择图片">
+      <div class="ocr-img-box border-end">
         <img v-bind:src="imgOptions.url" alt="用于识别的图片" v-if="imgOptions.show">
-        <div class="guide text-center" v-if="showGuide">
-          <h2>点击此处选择图片识别</h2>
-          <p>也可以使用快捷键选择屏幕区域识别</p>
+        <div id="img-file-select-btn" tabindex="0" role="button" @click="showFileDialog" @dragover="preventDefault" @drop="dragFile" @keydown.enter="showFileDialog" v-show="showGuide">
+          <div class="guide text-center">
+            <svg class="mb-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M159 336l-39.5-39.5c-4.7-4.7-12.3-4.7-17 0l-39 39L63 448h256V304l-55.5-55.5c-4.7-4.7-12.3-4.7-17 0L159 336zm96-50.7l32 32V416H95.1l.3-67.2 15.6-15.6 48 48c20.3-20.3 77.7-77.6 96-95.9zM127 256c35.3 0 64-28.7 64-64s-28.7-64-64-64-64 28.7-64 64 28.7 64 64 64zm0-96c17.6 0 32 14.4 32 32s-14.4 32-32 32-32-14.4-32-32 14.4-32 32-32zm242.9-62.1L286 14C277 5 264.8-.1 252.1-.1H48C21.5 0 0 21.5 0 48v416c0 26.5 21.5 48 48 48h288c26.5 0 48-21.5 48-48V131.9c0-12.7-5.1-25-14.1-34zM256 32.5c2.8.7 5.3 2.1 7.4 4.2l83.9 83.9c2.1 2.1 3.5 4.6 4.2 7.4H256V32.5zM352 464c0 8.8-7.2 16-16 16H48c-8.8 0-16-7.2-16-16V48c0-8.8 7.2-16 16-16h176v104c0 13.3 10.7 24 24 24h104v304z"/></svg>
+            <p class="mb-1">点击此处或把图片拖放到此处识别图片文字</p>
+            <p>也可以使用 <b>Ctrl+V</b> 粘贴图片识别</p>
+            <!--快捷键1相关的提示-->
+            <div v-if="$store.state.options.key1Enable">
+              <p class="mb-1">
+                快捷键
+                <b>{{ $store.state.options.key1Name }}</b>
+                框选识别区域 + {{ $store.state.options.key1Function }}
+              </p>
+              <p v-if="$store.state.options.key1Auto !== '无'">{{ $store.state.options.key1Auto }}</p>
+            </div>
+            <!--快捷键2相关的提示-->
+            <div v-if="$store.state.options.key2Enable">
+              <p class="mb-1">
+                快捷键
+                <b>{{ $store.state.options.key2Name }}</b>
+                框选识别区域 + {{ $store.state.options.key2Function }}
+              </p>
+              <p v-if="$store.state.options.key2Auto !== '无'">{{ $store.state.options.key2Auto }}</p>
+            </div>
+          </div>
         </div>
       </div>
       <div class="ocr-text-box">
@@ -743,20 +764,34 @@ export default {
   height: 100%;
   display: block;
 }
+
 /*图片显示区域*/
 .ocr-img-box {
   position: relative;
   -webkit-user-select: none;
   user-select: none;
 }
+
+#img-file-select-btn {
+  width: 100%;
+  height: 100%;
+}
 /*上传指引*/
-.ocr-img-box .guide {
+#img-file-select-btn .guide {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
   width: 90%;
 }
+#img-file-select-btn .guide svg {
+  width: 100px;
+  fill: #9AA0A6;
+}
+#img-file-select-btn .guide p {
+  font-size: 16px;
+}
+
 /*图片*/
 .ocr-img-box img {
   max-width: 94%;
