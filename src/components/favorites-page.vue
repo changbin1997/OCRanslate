@@ -4,9 +4,9 @@
     <div id="favorites-list">
       <div v-for="(item, index) of list" :key="index" class="border-bottom mb-3">
         <div class="mb-2">
-          <button class="btn btn-outline-primary btn-sm me-2">
+          <button class="btn btn-outline-primary btn-sm me-2 mb-2 language-name">
             <span>{{languageName(item.from, item.provider)}}</span>
-            <i class="icon-arrow-right2 mx-2"></i>
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="aeqarrow-right"><path id="stroke1" d="M13 17.5L18.5 12L13 6.5M17.25 12L4.25 12" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
             <span>{{languageName(item.to, item.provider)}}</span>
           </button>
           <span class="me-2">{{item.created}}</span>
@@ -17,26 +17,22 @@
           <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 col-12">
             <p class="mb-1" v-for="src of item.src" :key="src">{{src}}</p>
             <div class="mb-2">
-              <button type="button" class="btn btn-light btn-sm me-2" @click="copyText('src', index)">
-                <i class="icon-copy me-2"></i>
-                <span>拷贝</span>
+              <button title="拷贝" aria-label="拷贝" type="button" class="btn btn-light btn-sm me-2" @click="copyText('src', index)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="aydcopy"><path id="fill1" d="M10 10H21V21H10z" fill="transparent" mask="url(#t-icon-copy-overlap-fill1)"/><path id="stroke1" d="M10 10H21V21H10V10Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M14 6.5V3L3 3L3 14H6.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
               </button>
-              <button type="button" class="btn btn-light btn-sm" :disabled="btnDisabled" @click="startVoice('src', index, item.from)">
-                <i class="icon-volume-medium me-2"></i>
-                <span>朗读</span>
+              <button title="朗读" aria-label="朗读" type="button" class="btn btn-light btn-sm" :disabled="btnDisabled" @click="startVoice('src', index, item.from)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cvtsound"><path id="fill1" d="M14.0002 21L5.99902 16.5V7.5L14.0002 3V21Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill1)"/><path id="fill2" d="M2 16.5L2 7.5H5.99882L5.99882 16.5L2 16.5Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill2)"/><path id="stroke1" d="M5.99882 16.5L2 16.5L2 7.5H5.99882M5.99882 16.5L14 21V3L5.99882 7.5M5.99882 16.5L5.99882 7.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M17.9902 13.5059C18.3184 13.0719 18.4961 12.5428 18.4963 11.9987C18.4965 11.4546 18.3192 10.9254 17.9913 10.4912M20.7813 15.618C21.5689 14.5765 21.9953 13.3066 21.9957 12.0008C21.9962 10.6951 21.5707 9.42481 20.7838 8.38281" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
               </button>
             </div>
           </div>
           <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12 col-12">
             <p class="mb-1" v-for="dst of item.dst" :key="dst">{{dst}}</p>
             <div class="mb-3">
-              <button type="button" class="btn btn-light btn-sm me-2" @click="copyText('dst', index)">
-                <i class="icon-copy me-2"></i>
-                <span>拷贝</span>
+              <button title="拷贝" aria-label="拷贝" type="button" class="btn btn-light btn-sm me-2" @click="copyText('dst', index)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="aydcopy"><path id="fill1" d="M10 10H21V21H10z" fill="transparent" mask="url(#t-icon-copy-overlap-fill1)"/><path id="stroke1" d="M10 10H21V21H10V10Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M14 6.5V3L3 3L3 14H6.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
               </button>
               <button type="button" class="btn btn-light btn-sm" :disabled="btnDisabled" @click="startVoice('dst', index, item.to)">
-                <i class="icon-volume-medium me-2"></i>
-                <span>朗读</span>
+                <svg title="朗读" aria-label="朗读" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cvtsound"><path id="fill1" d="M14.0002 21L5.99902 16.5V7.5L14.0002 3V21Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill1)"/><path id="fill2" d="M2 16.5L2 7.5H5.99882L5.99882 16.5L2 16.5Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill2)"/><path id="stroke1" d="M5.99882 16.5L2 16.5L2 7.5H5.99882M5.99882 16.5L14 21V3L5.99882 7.5M5.99882 16.5L5.99882 7.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M17.9902 13.5059C18.3184 13.0719 18.4961 12.5428 18.4963 11.9987C18.4965 11.4546 18.3192 10.9254 17.9913 10.4912M20.7813 15.618C21.5689 14.5765 21.9953 13.3066 21.9957 12.0008C21.9962 10.6951 21.5707 9.42481 20.7838 8.38281" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
               </button>
             </div>
           </div>
@@ -248,5 +244,15 @@ export default {
   overflow-y: auto;
   -webkit-user-select: none;
   user-select: none;
+}
+/*语言名称*/
+.language-name {
+  display: flex;
+  align-items: center;
+}
+.language-name svg {
+  width: 16px;
+  height: 16px;
+  margin: 0 4px;
 }
 </style>

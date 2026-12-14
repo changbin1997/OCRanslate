@@ -1,7 +1,6 @@
 import Vue from 'vue';
 import App from './App.vue';
 import './assets/css/bootstrap.min.css';  // 引入 Bootstrap
-import './assets/css/icon.css';  // 引入字体图标
 import routes from 'vue-router';
 import ocrPage from '@/components/ocr-page';  // OCR识别页
 import translationPage from '@/components/translation-page';  // 翻译页

@@ -4,15 +4,15 @@
       <!--原文操作区域-->
       <div class="btn-group btn-box">
         <button type="button" title="清空原文和译文" class="btn" :disabled="originalText.length < 1 && resultText.length < 1" @click="clear">
-          <i class="icon-cross me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="avcclose"><path id="stroke1" d="M16.9503 7.05029L12.0005 12M12.0005 12L7.05078 16.9498M12.0005 12L16.9503 16.9498M12.0005 12L7.05078 7.05029" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>清空</span>
         </button>
         <button type="button" :class="{'text-primary': favorite}"  title="把本次翻译添加到收藏" class="btn" :disabled="translationResult === null || disabledVoiceBtn" @click="addToFavorites">
-          <i class="icon-star-full me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cwastar-1"><path id="fill1" d="M12 3L15.2292 8.52274L21.5 9.87539L17.225 14.6413L17.8713 21L12 18.4227L6.12868 21L6.775 14.6413L2.5 9.87539L8.77077 8.52274L12 3Z" fill="transparent" mask="url(#t-icon-star-1-overlap-fill1)"/><path id="stroke1" d="M12 3L15.2292 8.52274L21.5 9.87539L17.225 14.6413L17.8713 21L12 18.4227L6.12868 21L6.775 14.6413L2.5 9.87539L8.77077 8.52274L12 3Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>收藏</span>
         </button>
         <button type="button" title="API选择" class="btn" @click="showTranslationApiMenu" id="show-translation-api-menu-btn">
-          <i class="icon-app me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="adeapp"><g id="adefill1" mask="url(#t-icon-app-overlap-fill1)"><path d="M3 3H10V10H3V3ZM14 14H21V21H14V14ZM3 14H10V21H3V14Z" id="fill1" fill="transparent"/></g><path id="fill2" d="M21.5 6.5C21.5 8.70914 19.7091 10.5 17.5 10.5C15.2909 10.5 13.5 8.70914 13.5 6.5C13.5 4.29086 15.2909 2.5 17.5 2.5C19.7091 2.5 21.5 4.29086 21.5 6.5Z" fill="transparent" mask="url(#t-icon-app-overlap-fill2)"/><g id="adestroke1"><path d="M3 3H10V10H3V3ZM14 14H21V21H14V14ZM3 14H10V21H3V14Z" id="stroke1" stroke-width="2" stroke="currentColor"/></g><path id="stroke2" d="M21.5 6.5C21.5 8.70914 19.7091 10.5 17.5 10.5C15.2909 10.5 13.5 8.70914 13.5 6.5C13.5 4.29086 15.2909 2.5 17.5 2.5C19.7091 2.5 21.5 4.29086 21.5 6.5Z" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>接口</span>
         </button>
       </div>
@@ -21,8 +21,8 @@
         <select class="form-select form-select-sm" v-model="languageSelected1" aria-label="原文语言" title="原文语言">
           <option v-for="item of languageList1" :key="item.code" v-bind:value="item.code">{{item.name}}</option>
         </select>
-        <button type="button" class="btn btn-sm" aria-label="翻译" title="翻译" @click="submit" :disabled="disabledSubmitBtn">
-          <i class="icon-arrow-right2"></i>
+        <button type="button" class="btn btn-sm" @click="swapLanguages" aria-label="调换原文语言和目标语言" title="调换原文语言和目标语言">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="adzarrow-left-right-1"><path id="stroke1" d="M15.5 4L19 7.5L15.5 11M17.75 7.5H5.5M8.5 20L5 16.5L8.5 13M6.25 16.5H18.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
         </button>
         <select class="form-select form-select-sm" v-model="languageSelected2" aria-label="译文语言" title="译文语言">
           <option v-for="item of languageList2" :key="item.code" v-bind:value="item.code">{{item.name}}</option>
@@ -31,15 +31,15 @@
       <!--译文操作区域-->
       <div class="btn-group btn-box">
         <button type="button" title="朗读译文" class="btn" :disabled="resultText.length < 1 || disabledVoiceBtn" @click="startVoice(resultText)">
-          <i class="icon-volume-medium me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cvtsound"><path id="fill1" d="M14.0002 21L5.99902 16.5V7.5L14.0002 3V21Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill1)"/><path id="fill2" d="M2 16.5L2 7.5H5.99882L5.99882 16.5L2 16.5Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill2)"/><path id="stroke1" d="M5.99882 16.5L2 16.5L2 7.5H5.99882M5.99882 16.5L14 21V3L5.99882 7.5M5.99882 16.5L5.99882 7.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M17.9902 13.5059C18.3184 13.0719 18.4961 12.5428 18.4963 11.9987C18.4965 11.4546 18.3192 10.9254 17.9913 10.4912M20.7813 15.618C21.5689 14.5765 21.9953 13.3066 21.9957 12.0008C21.9962 10.6951 21.5707 9.42481 20.7838 8.38281" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>朗读</span>
         </button>
         <button type="button" title="拷贝译文" class="btn" :disabled="resultText.length < 1" @click="copyText">
-          <i class="icon-copy me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="aydcopy"><path id="fill1" d="M10 10H21V21H10z" fill="transparent" mask="url(#t-icon-copy-overlap-fill1)"/><path id="stroke1" d="M10 10H21V21H10V10Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M14 6.5V3L3 3L3 14H6.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>拷贝</span>
         </button>
         <button type="button" title="把本次翻译导出为 TXT 或 HTML" class="btn" @click="exportMenu" id="export-btn" :disabled="resultText.length < 1">
-          <i class="icon-share me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="bgifile-export"><path id="stroke1" d="M20 11V7L15 2H4V22H10M14 2V8H20" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M19.0419 22.502L22.5021 19.0019L19.0419 15.502M21.3 19.002H13.998" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>导出</span>
         </button>
       </div>
@@ -48,6 +48,9 @@
     <div class="text-box">
       <div class="original-box">
         <textarea @drop="dragFile" @dragover="preventDefault"  class="form-control border-0" placeholder="请输入要翻译的内容" aria-label="原文" v-model="originalText" @contextmenu="contextMenu"></textarea>
+        <button id="submit-translate-btn" class="shadow-sm border" title="翻译" aria-label="翻译" @click="submit" :disabled="disabledSubmitBtn">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="aeqarrow-right"><path id="stroke1" d="M13 17.5L18.5 12L13 6.5M17.25 12L4.25 12" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
+        </button>
       </div>
       <div class="result-box">
         <textarea class="form-control border-top-0 border-bottom-0 border-end-0" aria-label="译文" v-model="resultText"  @contextmenu="contextMenu"></textarea>
@@ -84,6 +87,30 @@ export default {
     }
   },
   methods: {
+    /**
+     * 调换原文语言和目标语言
+     * @returns {boolean} 无法调换返回 false
+     */
+    swapLanguages() {
+      if (this.languageSelected1 === 'auto') {
+        window.electronAPI.ipcRenderer.invoke('dialog', {
+          name: 'showMessageBox',
+          options: {
+            title: '无法调换语言',
+            message: '目标语言不能使用自动检测语言！',
+            buttons: ['知道了'],
+            type: 'error',
+            noLink: true
+          }
+        });
+        return false;
+      }
+
+      const srcLanguage = this.languageSelected1;
+      const dstLanguage = this.languageSelected2;
+      this.languageSelected1 = dstLanguage;
+      this.languageSelected2 = srcLanguage;
+    },
     /**
      * 显示翻译 API 选择菜单
      */
@@ -708,6 +735,11 @@ export default {
   display: flex;
   align-items: center;
 }
+#translation-page .toolbar button svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+}
 #translation-page .toolbar button:focus {
   box-shadow: none;
   color: #409EFF;
@@ -739,6 +771,7 @@ export default {
   width: 50%;
   height: 100%;
   display: block;
+  position: relative;
 }
 #translation-page .text-box textarea {
   width: 100%;
@@ -756,5 +789,22 @@ export default {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+/*提交翻译按钮*/
+#submit-translate-btn {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #F9F9F9;
+}
+#submit-translate-btn svg {
+  width: 24px;
+  height: 24px;
 }
 </style>

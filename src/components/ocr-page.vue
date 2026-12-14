@@ -3,23 +3,23 @@
     <div role="toolbar" class="toolbar px-1">
       <div class="btn-group btn-box">
         <button type="button" title="清除图片和识别结果" class="btn" @click="clear" :disabled="ocrText < 1">
-          <i class="icon-cross me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="avcclose"><path id="stroke1" d="M16.9503 7.05029L12.0005 12M12.0005 12L7.05078 16.9498M12.0005 12L16.9503 16.9498M12.0005 12L7.05078 7.05029" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>清空</span>
         </button>
         <button type="button" title="朗读识别结果" class="btn" :disabled="ocrText < 1 || disabledVoiceBtn" @click="startVoice">
-          <i class="icon-volume-medium me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cvtsound"><path id="fill1" d="M14.0002 21L5.99902 16.5V7.5L14.0002 3V21Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill1)"/><path id="fill2" d="M2 16.5L2 7.5H5.99882L5.99882 16.5L2 16.5Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill2)"/><path id="stroke1" d="M5.99882 16.5L2 16.5L2 7.5H5.99882M5.99882 16.5L14 21V3L5.99882 7.5M5.99882 16.5L5.99882 7.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M17.9902 13.5059C18.3184 13.0719 18.4961 12.5428 18.4963 11.9987C18.4965 11.4546 18.3192 10.9254 17.9913 10.4912M20.7813 15.618C21.5689 14.5765 21.9953 13.3066 21.9957 12.0008C21.9962 10.6951 21.5707 9.42481 20.7838 8.38281" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>朗读</span>
         </button>
         <button type="button" title="拷贝识别结果" class="btn" :disabled="ocrText < 1" @click="copyText">
-          <i class="icon-copy me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="aydcopy"><path id="fill1" d="M10 10H21V21H10z" fill="transparent" mask="url(#t-icon-copy-overlap-fill1)"/><path id="stroke1" d="M10 10H21V21H10V10Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M14 6.5V3L3 3L3 14H6.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>拷贝</span>
         </button>
         <button type="button" title="把识别结果翻译为其它语言" class="btn" :disabled="ocrText < 1" @click="toTranslationPage">
-          <i class="icon-earth me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="deitranslate"><path id="stroke1" d="M13 14H17M17 14H21M17 14V12.5M20 14C20 17.866 16.866 21 13 21M14.6736 17C15.7971 19.3649 18.2076 21 21 21M9 7.5V5C9 3.89543 8.10457 3 7 3H5C3.89543 3 3 3.89543 3 5V7.5M9 7.5V10M9 7.5H3M3 10V7.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M13 4.5H18C19.1046 4.5 20 5.39543 20 6.5V8M5 14V19C5 20.1046 5.89543 21 7 21H8.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>翻译</span>
         </button>
         <button type="button" title="把识别结果导出为 TXT 或 HTML" class="btn" id="export-btn" @click="exportMenu" :disabled="ocrText < 1">
-          <i class="icon-share me-1"></i>
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="bgifile-export"><path id="stroke1" d="M20 11V7L15 2H4V22H10M14 2V8H20" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M19.0419 22.502L22.5021 19.0019L19.0419 15.502M21.3 19.002H13.998" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>导出</span>
         </button>
       </div>
@@ -35,7 +35,8 @@
     <div class="ocr-box">
       <!--文件选择和图片显示区域-->
       <div class="ocr-img-box border-end">
-        <img v-bind:src="imgOptions.url" alt="用于识别的图片" v-if="imgOptions.show">
+        <!--图片加载完成后居中显示，支持滚轮缩放和鼠标拖动-->
+        <img id="ocr-img" v-bind:src="imgOptions.url" v-bind:style="imageStyle" alt="用于识别的图片" v-if="imgOptions.show" draggable="false" @load="onImageLoad" @wheel.prevent="onImageWheel" @mousedown="onImageMouseDown" @dragstart.prevent>
         <div id="img-file-select-btn" tabindex="0" role="button" @click="showFileDialog" @dragover="preventDefault" @drop="dragFile" @keydown.enter="showFileDialog" v-show="showGuide">
           <div class="guide text-center">
             <svg class="mb-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><path d="M159 336l-39.5-39.5c-4.7-4.7-12.3-4.7-17 0l-39 39L63 448h256V304l-55.5-55.5c-4.7-4.7-12.3-4.7-17 0L159 336zm96-50.7l32 32V416H95.1l.3-67.2 15.6-15.6 48 48c20.3-20.3 77.7-77.6 96-95.9zM127 256c35.3 0 64-28.7 64-64s-28.7-64-64-64-64 28.7-64 64 28.7 64 64 64zm0-96c17.6 0 32 14.4 32 32s-14.4 32-32 32-32-14.4-32-32 14.4-32 32-32zm242.9-62.1L286 14C277 5 264.8-.1 252.1-.1H48C21.5 0 0 21.5 0 48v416c0 26.5 21.5 48 48 48h288c26.5 0 48-21.5 48-48V131.9c0-12.7-5.1-25-14.1-34zM256 32.5c2.8.7 5.3 2.1 7.4 4.2l83.9 83.9c2.1 2.1 3.5 4.6 4.2 7.4H256V32.5zM352 464c0 8.8-7.2 16-16 16H48c-8.8 0-16-7.2-16-16V48c0-8.8 7.2-16 16-16h176v104c0 13.3 10.7 24 24 24h104v304z"/></svg>
@@ -97,6 +98,21 @@ export default {
       ocrTypeSelectde: '百度云通用文字识别（标准版）',
       showGuide: true,
       imgOptions: {show: false, url: ''},
+      // 图片查看状态：默认尺寸、当前尺寸、位置、缩放比例及拖动记录
+      imageView: {
+        baseWidth: 0,
+        baseHeight: 0,
+        width: 0,
+        height: 0,
+        left: 0,
+        top: 0,
+        scale: 1,
+        dragging: false,
+        startX: 0,
+        startY: 0,
+        startLeft: 0,
+        startTop: 0
+      },
       ocrText: '',
       voice: null,
       disabledVoiceBtn: false,
@@ -114,7 +130,137 @@ export default {
       announce: ''
     }
   },
+  computed: {
+    /**
+     * 图片的内联样式，由图片查看状态计算得到
+     * @returns {Object} 包含宽、高和定位坐标（left/top）的样式对象
+     */
+    imageStyle() {
+      return {
+        width: this.imageView.width + 'px',
+        height: this.imageView.height + 'px',
+        left: this.imageView.left + 'px',
+        top: this.imageView.top + 'px'
+      };
+    }
+  },
   methods: {
+    /**
+     * 图片加载完成后计算默认显示尺寸并居中显示
+     * 默认尺寸按父容器 94% 的区域等比缩放，作为缩放的最小尺寸
+     * @param {Event} ev 图片 load 事件对象
+     * @returns {void}
+     */
+    onImageLoad(ev) {
+      const img = ev.target;
+      const box = img.parentElement;
+      // 图片加载异常时不做处理
+      if (img.naturalWidth === 0 || img.naturalHeight === 0) return;
+      // 父容器中用于显示图片的最大区域（宽高各占 94%）
+      const maxWidth = box.clientWidth * 0.94;
+      const maxHeight = box.clientHeight * 0.94;
+      // 取较小的缩放比例，保证图片完整放入区域且不失真
+      const ratio = Math.min(maxWidth / img.naturalWidth, maxHeight / img.naturalHeight);
+      // 默认显示尺寸，同时作为缩小操作的下限
+      this.imageView.baseWidth = img.naturalWidth * ratio;
+      this.imageView.baseHeight = img.naturalHeight * ratio;
+      // 每次加载都从默认尺寸和 1 倍缩放开始
+      this.imageView.width = this.imageView.baseWidth;
+      this.imageView.height = this.imageView.baseHeight;
+      this.imageView.scale = 1;
+      // 加载到新图片后重新居中
+      this.centerImage(box);
+    },
+    /**
+     * 将图片在父容器中上下左右居中，通过计算并设置 left 和 top 实现
+     * @param {HTMLElement} box 图片父容器元素
+     * @returns {void}
+     */
+    centerImage(box) {
+      this.imageView.left = (box.clientWidth - this.imageView.width) / 2;
+      this.imageView.top = (box.clientHeight - this.imageView.height) / 2;
+    },
+    /**
+     * 鼠标滚轮缩放图片，以鼠标指针所在位置为锚点
+     * 缩放不会低于默认显示尺寸，超出父容器的部分由 overflow 隐藏
+     * @param {WheelEvent} ev 滚轮事件对象（默认滚动行为已由 .prevent 阻止）
+     * @returns {void}
+     */
+    onImageWheel(ev) {
+      const box = ev.currentTarget.parentElement;
+      const rect = box.getBoundingClientRect();
+      // 鼠标指针相对父容器的坐标
+      const mouseX = ev.clientX - rect.left;
+      const mouseY = ev.clientY - rect.top;
+      // 缩放前鼠标在图片内的相对位置（0 到 1 之间）
+      const offsetX = (mouseX - this.imageView.left) / this.imageView.width;
+      const offsetY = (mouseY - this.imageView.top) / this.imageView.height;
+      // 向上滚动放大，向下滚动缩小，最小比例为 1（即默认尺寸）
+      const step = ev.deltaY < 0 ? 0.1 : -0.1;
+      let scale = this.imageView.scale + step;
+      if (scale < 1) scale = 1;
+      // 限制最大缩放倍数，避免图片被放大到不可用
+      if (scale > 10) scale = 10;
+      this.imageView.scale = scale;
+      this.imageView.width = this.imageView.baseWidth * scale;
+      this.imageView.height = this.imageView.baseHeight * scale;
+      // 保持鼠标指针仍指向图片上的同一位置
+      this.imageView.left = mouseX - offsetX * this.imageView.width;
+      this.imageView.top = mouseY - offsetY * this.imageView.height;
+    },
+    /**
+     * 鼠标左键按下图片时开始拖动，记录起始坐标与起始位置
+     * 在 document 上监听移动和抬起，避免鼠标移出图片后拖动中断
+     * @param {MouseEvent} ev 鼠标事件对象
+     * @returns {void}
+     */
+    onImageMouseDown(ev) {
+      // 只响应鼠标左键
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      this.imageView.dragging = true;
+      this.imageView.startX = ev.clientX;
+      this.imageView.startY = ev.clientY;
+      this.imageView.startLeft = this.imageView.left;
+      this.imageView.startTop = this.imageView.top;
+      document.addEventListener('mousemove', this.onImageMouseMove);
+      document.addEventListener('mouseup', this.onImageMouseUp);
+    },
+    /**
+     * 鼠标移动时按位移量更新图片位置，不做边界限制
+     * @param {MouseEvent} ev 鼠标事件对象
+     * @returns {void}
+     */
+    onImageMouseMove(ev) {
+      if (!this.imageView.dragging) return;
+      this.imageView.left = this.imageView.startLeft + (ev.clientX - this.imageView.startX);
+      this.imageView.top = this.imageView.startTop + (ev.clientY - this.imageView.startY);
+    },
+    /**
+     * 鼠标抬起时结束拖动，并移除 document 上的临时监听
+     * @returns {void}
+     */
+    onImageMouseUp() {
+      this.imageView.dragging = false;
+      document.removeEventListener('mousemove', this.onImageMouseMove);
+      document.removeEventListener('mouseup', this.onImageMouseUp);
+    },
+    /**
+     * 重置图片查看状态，便于下次加载图片时重新计算尺寸和位置
+     * @returns {void}
+     */
+    resetImageView() {
+      this.imageView.baseWidth = 0;
+      this.imageView.baseHeight = 0;
+      this.imageView.width = 0;
+      this.imageView.height = 0;
+      this.imageView.left = 0;
+      this.imageView.top = 0;
+      this.imageView.scale = 1;
+      this.imageView.dragging = false;
+      document.removeEventListener('mousemove', this.onImageMouseMove);
+      document.removeEventListener('mouseup', this.onImageMouseUp);
+    },
     /**
      * API 改变时，改变标题栏的标题
      */
@@ -452,6 +598,8 @@ export default {
       this.ocrText = '';
       this.imgOptions.url = '';
       this.imgOptions.show = false;
+      // 重置图片的缩放、位置和拖动状态
+      this.resetImageView();
       this.showGuide = true;
       // 语音实例未初始化时跳过，避免报错
       if (this.voice !== null && this.voice !== undefined) this.voice.stop();
@@ -689,6 +837,9 @@ export default {
    */
   beforeDestroy() {
     document.removeEventListener('paste', this.pasteImage);
+    // 移除拖动过程中注册的临时监听
+    document.removeEventListener('mousemove', this.onImageMouseMove);
+    document.removeEventListener('mouseup', this.onImageMouseUp);
   },
   watch: {
     // 等 App 获取选项数据并传到 Vuex 才会执行
@@ -732,6 +883,11 @@ export default {
   display: flex;
   align-items: center;
 }
+#ocr-page .toolbar button svg {
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+}
 #ocr-page .toolbar button:focus {
   box-shadow: none;
   color: #409EFF;
@@ -770,6 +926,8 @@ export default {
   position: relative;
   -webkit-user-select: none;
   user-select: none;
+  /*图片放大或拖出后，超出父容器的区域不再显示*/
+  overflow: hidden;
 }
 
 #img-file-select-btn {
@@ -792,14 +950,18 @@ export default {
   font-size: 16px;
 }
 
-/*图片*/
-.ocr-img-box img {
-  max-width: 94%;
-  max-height: 94%;
+/*图片：尺寸和定位由 JS 计算，支持滚轮缩放和鼠标拖动*/
+.ocr-img-box #ocr-img {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
+  /*去掉 CSS 尺寸上限，避免放大时被截断，缩放下限由 JS 控制为默认尺寸*/
+  max-width: none;
+  max-height: none;
+  /*提示用户图片可以拖动*/
+  cursor: grab;
+}
+/*拖动过程中显示抓取状态*/
+.ocr-img-box #ocr-img:active {
+  cursor: grabbing;
 }
 /*OCR结果显示区域*/
 .ocr-text-box textarea {
