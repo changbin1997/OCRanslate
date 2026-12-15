@@ -355,9 +355,9 @@ module.exports = class MyApp {
 
   /**
    * 处理渲染进程的 IPC 请求和事件
-   * @returns {void}
+   * @param mainWindow 主窗口
    */
-  ipc() {
+  ipc(mainWindow) {
     // 显示翻译 API 选择菜单
     ipcMain.handle('showTranslationApiMenu', async (ev, args) => {
       return await ContextMenu.translationApiMenu(args.x, args.y, args.defaultLabel);
@@ -514,6 +514,21 @@ module.exports = class MyApp {
     ipcMain.handle('getTesseractOcrFileList', () => {
       const tesseractOcr = new TesseractOcr();
       return tesseractOcr.fileList();
+    });
+
+    // 删除 TesseractOcr 模型文件
+    ipcMain.handle('deleteTessdata', (ev, args) => {
+      const tesseractOcr = new TesseractOcr();
+      return tesseractOcr.deleteTessdata(args);
+    });
+
+    // 下载 TesseractOcr 模型文件
+    ipcMain.handle('downloadTessdata', async (ev, args) => {
+      const tesseractOcr = new TesseractOcr();
+      return await tesseractOcr.downloadTessdata(args, p => {
+        // 把下载进度传给渲染进程
+        mainWindow.webContents.send('tessdataDownloadPress', p);
+      });
     });
 
     // 打开模型文件目录

@@ -5,7 +5,8 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 const execFileAsync = promisify(execFile);
 const ocrLanguageList = require('./ocr-language-list');
-const shell = require('electron').shell;
+const {shell} = require('electron');
+const createDownloader = require('./downloader');
 
 module.exports = class TesseractOcr {
   /**
@@ -25,6 +26,47 @@ module.exports = class TesseractOcr {
     }
     shell.openPath(dir);
     return {result: 'success'};
+  }
+
+  /**
+   * 删除模型文件
+   * @param fileName 文件名
+   * @returns {{result: string, msg: *}|{result: string}}
+   */
+  deleteTessdata(fileName) {
+    fileName = path.join(process.cwd(), 'tessdata', fileName);
+    try {
+      fs.unlinkSync(fileName);
+      return {result: 'success'};
+    }catch (error) {
+      return {result: 'error', msg: error.message};
+    }
+  }
+
+  /**
+   * 下载模型文件
+   * @param url 文件 URL
+   * @param downloadProgress 可传入获取进度的回调函数
+   * @returns {Promise<{result: string}|{result: string, msg: *}>}
+   */
+  async downloadTessdata(url, downloadProgress = null) {
+    const downloader = createDownloader({timeout: 15000});
+
+    try {
+      await downloader.download({
+        url: url,
+        dir: path.join(process.cwd(), 'tessdata'),
+        timeout: 15000,
+        progress: p => {
+          // 把下载进度传给渲染进程
+          if (typeof downloadProgress === 'function') downloadProgress(p);
+        }
+      });
+
+      return {result: 'success'};
+    }catch (error) {
+      return {result: 'error', msg: error.message};
+    }
   }
 
   /**

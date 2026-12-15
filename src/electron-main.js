@@ -58,8 +58,7 @@ if (!app.requestSingleInstanceLock()) {
 
     // 托盘图标菜单
     await myApp.trayMenu(mainWindow);
+    // 处理 ipc 请求
+    myApp.ipc(mainWindow);
   });
-
-  // 处理 ipc 请求
-  myApp.ipc();
 }
