@@ -13,7 +13,6 @@ module.exports = class ScreenshotOcr {
     youdao: false,
     ali: false,
     tesseract: true,
-    tesseractSystem: true,
     paddle: true
   };
   // OCR 提供商名称
@@ -24,7 +23,6 @@ module.exports = class ScreenshotOcr {
     youdao: '有道',
     ali: '阿里',
     tesseract: 'Tesseract',
-    tesseractSystem: 'TesseractOCR',
     paddle: 'PaddleOCR'
   };
 
@@ -123,9 +121,6 @@ module.exports = class ScreenshotOcr {
     if (provider === 'tesseract') {
       // tesseractOCR
       result = await ocr.tesseract(`data:image/png;base64,${img}`);
-    } else if (provider === 'tesseractSystem') {
-      // 设备上安装的 TesseractOCR
-      result = await ocr.recognizeSystem(`data:image/png;base64,${img}`);
     } else if (provider === 'paddle') {
       // PaddleOCR 离线识别
       result = await ocr.paddle(img);
@@ -165,8 +160,6 @@ module.exports = class ScreenshotOcr {
     // tesseractOCR
     if (provider === 'tesseract') {
       result = await ocr.tesseract(`data:image/png;base64,${img}`);
-    } else if (provider === 'tesseractSystem') {
-      result = await ocr.recognizeSystem(`data:image/png;base64,${img}`);
     } else if (provider === 'paddle') {
       // PaddleOCR 离线识别
       result = await ocr.paddle(img);

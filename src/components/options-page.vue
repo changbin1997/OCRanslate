@@ -143,7 +143,7 @@
             <select aria-describedby="tesseract-ocr-language-description" id="tesseract-ocr-language-selected" class="form-select" v-model="optionsSelected.tesseractOcrLanguageSelected">
               <option v-for="item of tesseractOcrLanguageList" :key="item.code" v-bind:value="item.code">{{item.name}}</option>
             </select>
-            <p id="tesseract-ocr-language-description" class="mt-3">默认只包含中文和英文的识别模型，其它语言需要下载识别模型，在 <router-link :to="{name: 'tessdataPage'}">Tessdata语言模型文件管理</router-link> 可以查看已下载的语言模型和下载方式。</p>
+            <p id="tesseract-ocr-language-description" class="mt-3">默认只包含中文和英文的识别模型，其它语言需要下载识别模型，在 <router-link :to="{name: 'tessdataPage'}">Tessdata语言模型文件管理</router-link> 可以管理和下载模型。</p>
           </div>
         </div>
         <div class="mb-4"></div>
@@ -487,7 +487,6 @@ export default {
         {provider: 'ali', name: '阿里云通用文字识别'},
         {provider: 'ali', name: '阿里云全文识别高精版'},
         {provider: 'tesseract', name: 'TesseractOCR（离线识别）'},
-        {provider: 'tesseractSystem', name: 'TesseractOCR（离线识别，调用设备上的 TesseractOCR）'},
         {provider: 'paddle', name: 'PaddleOCR（离线识别）'}
       ],
       synth: null,

@@ -43,22 +43,22 @@
             <p class="mb-1">点击此处或把图片拖放到此处识别图片文字</p>
             <p>也可以使用 <b>Ctrl+V</b> 粘贴图片识别</p>
             <!--快捷键1相关的提示-->
-            <div v-if="$store.state.options.key1Enable">
+            <div v-if="options.key1Enable">
               <p class="mb-1">
                 快捷键
-                <b>{{ $store.state.options.key1Name }}</b>
-                框选识别区域 + {{ $store.state.options.key1Function }}
+                <b>{{ options.key1Name }}</b>
+                框选识别区域 + {{ options.key1Function }}
               </p>
-              <p v-if="$store.state.options.key1Auto !== '无'">{{ $store.state.options.key1Auto }}</p>
+              <p v-if="options.key1Auto !== '无'">{{ options.key1Auto }}</p>
             </div>
             <!--快捷键2相关的提示-->
-            <div v-if="$store.state.options.key2Enable">
+            <div v-if="options.key2Enable">
               <p class="mb-1">
                 快捷键
-                <b>{{ $store.state.options.key2Name }}</b>
-                框选识别区域 + {{ $store.state.options.key2Function }}
+                <b>{{ options.key2Name }}</b>
+                框选识别区域 + {{ options.key2Function }}
               </p>
-              <p v-if="$store.state.options.key2Auto !== '无'">{{ $store.state.options.key2Auto }}</p>
+              <p v-if="options.key2Auto !== '无'">{{ options.key2Auto }}</p>
             </div>
           </div>
         </div>
@@ -92,7 +92,6 @@ export default {
         {provider: 'ali', name: '阿里云通用文字识别'},
         {provider: 'ali', name: '阿里云全文识别高精版'},
         {provider: 'tesseract', name: 'TesseractOCR（离线识别）'},
-        {provider: 'tesseractSystem', name: 'TesseractOCR（离线识别，调用设备上的 TesseractOCR）'},
         {provider: 'paddle', name: 'PaddleOCR（离线识别）'}
       ],
       ocrTypeSelectde: '百度云通用文字识别（标准版）',
@@ -131,6 +130,13 @@ export default {
     }
   },
   computed: {
+    /**
+     * 选项配置，主进程数据返回前 Vuex 中为 null，用空对象兜底避免模板读取属性报错
+     * @returns {Object} 选项配置对象
+     */
+    options() {
+      return this.$store.state.options || {};
+    },
     /**
      * 图片的内联样式，由图片查看状态计算得到
      * @returns {Object} 包含宽、高和定位坐标（left/top）的样式对象
