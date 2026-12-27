@@ -177,8 +177,6 @@ export default {
       if (this.favorite) {
         this.deleteFavorite();
       }else {
-        // 设置翻译 API 提供商
-        this.translationResult.provider = this.provider;
         // 发送 IPC 请求
         const result = await window.electronAPI.ipcRenderer.invoke('addToFavorites', this.translationResult);
         // 是否添加成功
@@ -381,6 +379,14 @@ export default {
         if (result.dst !== undefined) this.resultText = result.dst;
         // 让屏幕阅读器朗读译文
         this.announce = this.resultText.replace('\n', '<br />');
+        // 暂存一份翻译结果，用于收藏
+        this.translationResult = {
+          src: this.originalText,
+          dst: this.resultText,
+          from: this.languageList1.find(val => val.code === this.languageSelected1).name,
+          to: this.languageSelected2,
+          provider: this.provider
+        };
       }else {
         const resultList = [];
         result.data.trans_result.forEach(val => {
@@ -389,7 +395,14 @@ export default {
         this.resultText = resultList.join("\n");
         // 让屏幕阅读器朗读译文
         this.announce = resultList.join('<br />');
-        this.translationResult = result.data;
+        // 暂存一份翻译结果，用于收藏
+        this.translationResult = {
+          src: this.originalText,
+          dst: this.resultText,
+          from: this.languageList1.find(val => val.code === result.data.from).name,
+          to: this.languageList2.find(val =>  val.code === result.data.to).name,
+          provider: this.provider
+        };
       }
       // 如果开启了翻译完成后自动朗读就朗读译文
       if (this.$store.state.auto === '识别完成后自动翻译和朗读译文') {

@@ -183,14 +183,6 @@ module.exports = class Data {
     // 获取当前的时间戳
     const timestamp = Datetime.timestamp();
 
-    // 获取原文和译文
-    const src = [];
-    const dst = [];
-    result.trans_result.forEach(val => {
-      src.push(val.src);
-      dst.push(val.dst);
-    });
-
     const sql = `
     INSERT INTO favorites
     (language1, language2, src, dst, created, provider)
@@ -198,7 +190,7 @@ module.exports = class Data {
     (?, ?, ?, ?, ?, ?)
     `;
     // 用于替换 SQL 占位符的数据
-    const value = [result.from, result.to, src.join('\n'), dst.join('\n'), timestamp, result.provider];
+    const value = [result.from, result.to, result.src, result.dst, timestamp, result.provider];
 
     try {
       const info = this._run(sql, value);
