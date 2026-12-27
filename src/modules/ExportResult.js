@@ -158,12 +158,18 @@ module.exports = class ExportResult {
     html = html
       .replace('{{title}}', defaultFileName)
       .replace('{{from}}', result.from)
-      .replace('{{to}}', result.to);
+      .replace('{{to}}', `${result.to} - 来自 ${result.providerName}`);
     let src = '';
     let dst = '';
-    result.trans_result.forEach(val => {
-      src += `<p>${val.src}</p>`;
-      dst += `<p>${val.dst}</p>`;
+    // 把翻译结果用换行符拆分为数组
+    result.src = result.src.split('\n');
+    result.dst = result.dst.split('\n');
+    // 使用 p 包裹每一行
+    result.src.forEach(val => {
+      src += `<p>${val}</p>`;
+    });
+    result.dst.forEach(val => {
+      dst += `<p>${val}</p>`;
     });
     html = html.replace('{{src}}', src).replace('{{dst}}', dst);
 
@@ -212,15 +218,10 @@ module.exports = class ExportResult {
 
     // 要导出的内容
     let resultContent = '原文 ' + result.from;
-    const src = [];
-    const dst = [];
-    result.trans_result.forEach(val => {
-      src.push(val.src);
-      dst.push(val.dst);
-    });
-    resultContent += '\n' + src.join('\n');
+    resultContent += '\n' + result.src;
     resultContent += '\n\n译文 ' + result.to;
-    resultContent += '\n' + dst.join('\n');
+    resultContent += '\n' + result.dst;
+    resultContent += `\n\n来自${result.providerName}`;
 
     // 保存文件
     fs.writeFile(fileName, resultContent, 'utf-8', error => {

@@ -214,25 +214,14 @@ export default {
      */
     exportMenu() {
       if (this.translationResult === null) return false;
-      // 获取翻译结果
-      const exportResult = {
-        to: this.translationResult.to,
-        from: this.translationResult.from,
-        trans_result: this.translationResult.trans_result
-      };
-      // 设置语言名称
-      let from = this.languageList1.find(item => item.code === exportResult.from);
-      // 如果找不到原文的语言名称
-      if (from === undefined) from = {code: exportResult.from, name: exportResult.from};
-      const to = this.languageList1.find(item => item.code === exportResult.to);
-      exportResult.from = `${from.name}（${from.code}）`;
-      exportResult.to = `${to.name}（${to.code}）`;
+      // 获取提供商的名称
+      this.translationResult.providerName = this.providerName[this.translationResult.provider];
       // 获取菜单弹出的位置
       const rect = document.querySelector('#export-btn').getBoundingClientRect();
       window.electronAPI.ipcRenderer.send('exportTranslationMenu', {
         x: rect.left - 46,
         y: rect.top + rect.height,
-        result: exportResult
+        result: this.translationResult
       });
     },
     /**
