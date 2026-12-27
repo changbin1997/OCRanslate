@@ -1,0 +1,8 @@
+可以访问下面两个地址下载模型：
+
+https://huggingface.co/tencent/Hy-MT3-7B-GGUF/tree/main
+https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/tree/main
+
+需要下载 .gguf 格式的模型文件，下载完成后可以放到程序目录下的 `hy-mt3` 目录，也可以放到你方便查找的位置。
+
+在程序设置的模型文件路径选择你下载的 gguf 模型。

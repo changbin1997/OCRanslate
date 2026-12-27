@@ -60,8 +60,7 @@ const store = new Vuex.Store({
     options: null,
     ocrResult: null,
     translation: null,
-    auto: '',
-    translationResult: null
+    auto: ''
   },
   mutations: {
     // 更改翻译结果

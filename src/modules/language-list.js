@@ -453,5 +453,26 @@ module.exports = {
     {name: '中文繁体', code: 'zh-tw'},
     {name: '中文粤语', code: 'yue'},
     {name: '祖鲁语', code: 'zu'}
+  ],
+  hymt3: [
+    {name: '简体中文', code: '简体中文'},
+    {name: '英语', code: '英语'},
+    {name: '西班牙语', code: '西班牙语'},
+    {name: '日语', code: '日语'},
+    {name: '法语', code: '法语'},
+    {name: '德语', code: '德语'},
+    {name: '俄语', code: '俄语'},
+    {name: '韩语', code: '韩语'},
+    {name: '葡萄牙语', code: '葡萄牙语'},
+    {name: '土耳其语', code: '土耳其语'},
+    {name: '阿拉伯语', code: '阿拉伯语'},
+    {name: '意大利语', code: '意大利语'},
+    {name: '越南语', code: '越南语'},
+    {name: '马来语', code: '马来语'},
+    {name: '印地语', code: '印地语'},
+    {name: '波兰语', code: '波兰语'},
+    {name: '捷克语', code: '捷克语'},
+    {name: '荷兰语', code: '荷兰语'},
+    {name: '繁体中文', code: '繁体中文'}
   ]
 };

@@ -216,22 +216,25 @@ module.exports = class Data {
   async updateOptions(options) {
     // 获取选项名
     const optionsName = Object.keys(options);
-    let value = ''; // 用来存储选项值
     let count = 0; // 用来存储更改的行数
 
     for (let i = 0; i < optionsName.length; i++) {
+      const optionValue = options[optionsName[i]];
+      // 用来存储选项值，必须每次循环独立声明并重置，否则遇到无法转换的值时会残留上一个选项的值
+      let value = '';
+
       // 把 Number 类型的值转为 String
-      if (typeof options[optionsName[i]] === 'number') {
-        value = String(options[optionsName[i]]);
+      if (typeof optionValue === 'number') {
+        value = String(optionValue);
+      } else if (typeof optionValue === 'boolean') {
+        // 把 Boolean 类型的值转为 String
+        value = String(Number(optionValue));
+      } else if (typeof optionValue === 'string') {
+        // String 类型的值就直接传给 value
+        value = optionValue;
       }
-      // 把 Boolean 类型的值转为 String
-      if (typeof options[optionsName[i]] === 'boolean') {
-        value = String(Number(options[optionsName[i]]));
-      }
-      // String 类型的值就直接传给 value
-      if (typeof options[optionsName[i]] === 'string') {
-        value = options[optionsName[i]];
-      }
+      // undefined、null 及其它类型保持空字符串，避免把其它选项的值写入当前选项
+
       // 更新数据
       const result = await this.updateOptionsData(optionsName[i], value);
       if (result.result !== 'success') return result;
@@ -278,9 +281,6 @@ module.exports = class Data {
     // 把 Boolean 类型的选项值转为 Boolean
     options.key1Enable = Boolean(Number(options.key1Enable));
     options.key2Enable = Boolean(Number(options.key2Enable));
-    options.ocrAutoVoice = Boolean(Number(options.ocrAutoVoice));
-    options.translationAutoVoice = Boolean(Number(options.translationAutoVoice));
-    options.autoTranslation = Boolean(Number(options.autoTranslation));
     options.specificArea = Boolean(Number(options.specificArea));
     options.clipboardTranslation = Boolean(Number(options.clipboardTranslation));
     options.keySound = Boolean(Number(options.keySound));
@@ -293,6 +293,7 @@ module.exports = class Data {
     options.specificAreaTop = Number(options.specificAreaTop);
     options.specificAreaWidth = Number(options.specificAreaWidth);
     options.specificAreaHeight = Number(options.specificAreaHeight);
+    options.hymt3GpuLayers = Number(options.hymt3GpuLayers);
     return { result: 'success', options: options };
   }
 
@@ -399,15 +400,12 @@ module.exports = class Data {
       specificAreaApi: '腾讯云通用印刷体识别',
       specificAreaProvider: 'tencent',
       specificAreaAuto: '无',
-      ocrAutoVoice: false,
-      translationAutoVoice: false,
-      autoTranslation: false,
       clipboardTranslation: false,
       clipboardTranslationKeyName: 'F4',
       keySound: true,
-      shortcutTranslationProvider: 'baidu',
-      shortcutTranslationLanguageSelected1: 'auto',
-      shortcutTranslationLanguageSelected2: 'zh'
+      hymt3Gpu: 'no_gpu',
+      hymt3ModelPath: '',
+      hymt3GpuLayers: 0
     };
 
     // 获取选项的名称

@@ -368,8 +368,6 @@ export default {
     async submit(fileName) {
       // 记住当前使用的 API 接口,下次可以自动选中
       this.setLastOcrAPI();
-      // 清除 vuex 存储的自动执行
-      this.$store.commit('changeAuto', '');
       // 是否是图片
       const isImage = await window.electronAPI.ipcRenderer.invoke('isImage', fileName);
       // 如果不是图片就返回
@@ -431,13 +429,6 @@ export default {
       // 把识别结果数组用换行符分隔转换为字符串
       this.ocrText = result.list.join("\n");
       this.announce = result.list.join('<br />');
-      // 如果开启了自动朗读就朗读 OCR 文字
-      if (this.$store.state.options.ocrAutoVoice) {
-        this.startVoice();
-      }else if (this.$store.state.options.autoTranslation) {
-        // 如果开启了自动翻译就转到翻译页
-        this.toTranslationPage();
-      }
     },
     /**
      * 处理页面粘贴事件，读取剪贴板中的图片并提交识别
@@ -588,13 +579,6 @@ export default {
       // 把识别结果数组用换行符分隔转换为字符串
       this.ocrText = result.list.join("\n");
       this.announce = result.list.join('<br />');
-      // 如果开启了自动朗读就朗读 OCR 文字
-      if (this.$store.state.options.ocrAutoVoice) {
-        this.startVoice();
-      }else if (this.$store.state.options.autoTranslation) {
-        // 如果开启了自动翻译就转到翻译页
-        this.toTranslationPage();
-      }
     },
     /**
      * 清除当前识别结果、图片显示与自动执行状态
@@ -632,7 +616,7 @@ export default {
       // 转到翻译页
       this.$router.push({
         name: 'translationPage',
-        query: {ocrTranslation: this.ocrText.length, type: 'OCR翻译'}
+        query: {type: 'OCR翻译'}
       });
     },
     /**
@@ -782,9 +766,9 @@ export default {
       // 自动执行
       if (this.$store.state.auto === '识别完成后自动朗读识别文字') {
         this.startVoice();
-        return false;
       }
-      if (this.$store.state.auto === '识别完成后自动翻译和朗读译文') this.toTranslationPage();
+      // 清空 vuex 存储的自动执行
+      this.$store.commit('changeAuto', null);
     },
     /**
      * 显示文本框的上下文菜单（右键菜单）

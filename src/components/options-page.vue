@@ -21,15 +21,13 @@
           <li><a href="javascript:;" @click="scrollToSection('#ali-api-title')">阿里云 API 接口</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#tesseract-ocr-title')">TesseractOCR（离线识别）</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#baidu-translation-title')">百度翻译接口</a></li>
-          <li><a href="javascript:;" @click="scrollToSection('#translation-provider-title')">翻译引擎设置</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#ocr-volume-title')">OCR 语音朗读设置</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#translation-volume-title')">翻译语音朗读设置</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#key-title')">全局快捷键</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#specific-area-title')">指定区域识别</a></li>
-          <li><a href="javascript:;" @click="scrollToSection('#automation-title')">自动执行（用于手动选择图片和翻译）</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#clipboard-translation-title')">自动翻译剪贴板的文字</a></li>
-          <li><a href="javascript:;" @click="scrollToSection('#auto-translation-language-title')">快捷键翻译使用的翻译引擎和语言</a></li>
           <li><a href="javascript:;" @click="scrollToSection('#key-sound-title')">快捷键按键音效</a></li>
+          <li><a href="javascript:;" @click="scrollToSection('#hymt3-title')">Hy-MT3离线翻译模型设置</a></li>
         </ul>
       </div>
       <div class="options-box p-3 border-start">
@@ -309,28 +307,6 @@
             </select>
           </div>
         </div>
-        <!--自动执行（用于手动选择图片和翻译）-->
-        <p class="mb-2" id="automation-title"><b>自动执行（用于手动选择图片和翻译）</b></p>
-        <div aria-label="自动执行" role="group">
-          <div class="mb-3">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" value="" id="ocr-auto-voice" v-model="optionsSelected.ocrAutoVoice" @change="optionsSelected.autoTranslation = false">
-              <label class="form-check-label" for="ocr-auto-voice">OCR识别完成后自动朗读</label>
-            </div>
-          </div>
-          <div class="mb-3">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" value="" id="translation-auto-voice" v-model="optionsSelected.translationAutoVoice">
-              <label class="form-check-label" for="translation-auto-voice">翻译完成后自动朗读译文内容</label>
-            </div>
-          </div>
-          <div class="mb-3">
-            <div class="form-check">
-              <input class="form-check-input" type="checkbox" value="" id="auto-translation" v-model="optionsSelected.autoTranslation" @change="optionsSelected.ocrAutoVoice = false">
-              <label class="form-check-label" for="auto-translation">OCR识别完成后自动翻译</label>
-            </div>
-          </div>
-        </div>
         <div class="mb-4"></div>
         <!--剪贴板翻译-->
         <p class="mb-2" id="clipboard-translation-title"><b>自动翻译剪贴板的文字</b></p>
@@ -348,36 +324,6 @@
           <p class="mt-3" id="clipboard-translation-key-name-description">你可以在上方的表单中按下需要使用的按键来更改快捷键设置</p>
         </div>
         <div class="mb-4"></div>
-        <!--快捷键翻译的提供商和语言设置-->
-        <p class="mb-2" id="auto-translation-language-title"><b>快捷键翻译使用的翻译引擎和语言</b></p>
-        <div aria-label="快捷键翻译使用的翻译引擎和语言" role="group">
-          <div class="mb-3">
-            <label for="shortcut-translation-provider" class="form-label">翻译引擎</label>
-            <select aria-describedby="shortcut-translation-provider-description" id="shortcut-translation-provider" class="form-select" v-model="optionsSelected.shortcutTranslationProvider" @change="changeTranslationLanguageList(true)">
-              <option value="baidu">百度翻译</option>
-              <option value="tencent">腾讯翻译</option>
-              <option value="ali">阿里翻译</option>
-              <option value="xunfei">讯飞翻译</option>
-              <option value="youdao">有道翻译</option>
-            </select>
-          </div>
-          <p class="mt-3" id="shortcut-translation-provider-description">快捷键翻译和剪贴板翻译使用的翻译引擎</p>
-          <div class="mb-3">
-            <label for="auto-translation-language-selected1" class="form-label">原文默认语言</label>
-            <select aria-describedby="auto-translation-language-selected1-description" id="auto-translation-language-selected1" class="form-select" v-model="optionsSelected.shortcutTranslationLanguageSelected1">
-              <option v-for="item of translationLanguageList1" :key="item.code" v-bind:value="item.code">{{item.name}}</option>
-            </select>
-          </div>
-          <p class="mt-3" id="auto-translation-language-selected1-description">快捷键 OCR 识别自动翻译和剪贴板翻译的原文语言，不同的翻译引擎支持的语言数量也会不一样。</p>
-          <div class="mb-3">
-            <label for="auto-translation-language-selected2" class="form-label">译文默认语言</label>
-            <select aria-describedby="auto-translation-language-selected2-description" id="auto-translation-language-selected2" class="form-select" v-model="optionsSelected.shortcutTranslationLanguageSelected2">
-              <option v-for="item of translationLanguageList2" :key="item.code" v-bind:value="item.code">{{item.name}}</option>
-            </select>
-          </div>
-          <p class="mt-3" id="auto-translation-language-selected2-description">快捷键 OCR 识别自动翻译和剪贴板翻译的译文语言，不同的翻译引擎支持的语言数量也会不一样。</p>
-        </div>
-        <div class="mb-4"></div>
         <!--快捷键按键音效-->
         <p class="mb-2" id="key-sound-title"><b>快捷键按键音效</b></p>
         <div aria-label="快捷键按键音效" role="group">
@@ -390,6 +336,40 @@
           <p class="mt-3" id="key-sound-description">指定区域识别和剪贴板翻译快捷键按下后，在收到结果前不会有任何视觉反馈，启用按键音效后，使用这两个功能会播放按键音效，可确认是否成功触发功能。</p>
         </div>
         <div class="mb-4"></div>
+        <!--Hy-MT3离线翻译模型设置-->
+        <p class="mb-2" id="hymt3-title"><b>Hy-MT3离线翻译模型设置</b></p>
+        <div aria-label="Hy-MT3离线翻译模型设置" role="group">
+          <div class="mb-3">
+            <label for="hymt3-gpu" class="form-label">GPU加速</label>
+            <select aria-describedby="hymt3-gpu-description" id="hymt3-gpu" class="form-select" v-model="optionsSelected.hymt3Gpu">
+              <option value="no_gpu">不使用GPU加速</option>
+              <option value="cuda">CUDA</option>
+              <option value="auto">自动检测</option>
+            </select>
+            <p class="mt-3" id="hymt3-gpu-description">如果您使用的是 NVIDIA 显卡，在安装了较新驱动的情况下，可以使用 CUDA。如果您有独立显卡，但不确定显卡类型，可以使用自动检测。如果您没有独立显卡，或者无法使用 GPU 加速，可以不使用 GPU 加速。</p>
+          </div>
+          <div class="mb-3">
+            <label for="hymt3-model-path" class="form-label">模型文件路径</label>
+            <div class="input-group">
+              <button @click="openHyMT3ModelFileSelectDialog" type="button" class="btn btn-outline-primary">选择文件</button>
+              <input aria-describedby="hymt3-model-path-description" type="text" id="hymt3-model-path" class="form-control" placeholder="Hy-MT3 模型文件（.gguf）的路径" v-model="optionsSelected.hymt3ModelPath">
+            </div>
+            <p class="mt-3" id="hymt3-model-path-description">
+              请选择 Hy-MT3 模型文件 
+              <a class="me-2" @click="openLink" href="https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/tree/main">下载1.8B模型</a>
+              <a class="me-2" @click="openLink" href="https://huggingface.co/tencent/Hy-MT3-7B-GGUF/tree/main">下载7B模型</a>
+              <a @click="openHyMT3ModelDir" href="javascript:;">打开默认文件存放目录</a>
+              <br>
+              需要下载 gguf 格式的模型文件，模型文件可以放到程序目录下的 hy-mt3 目录，也可以放到其它能找到的位置。
+            </p>
+          </div>
+          <div class="mb-3">
+            <label for="hymt3-gpu-layers" class="form-label">GPULayers</label>
+            <input :disabled="optionsSelected.hymt3Gpu === 'no_gpu'" aria-describedby="hymt3-gpu-layers-description" type="range" class="form-range" id="hymt3-gpu-layers" max="32" min="0" step="1" v-model="optionsSelected.hymt3GpuLayers">
+            <p class="mt-3" id="hymt3-gpu-layers-description">GPULayers 表示卸载到显卡上运行的模型层数，数值越大，占用的显存越多，翻译速度通常也越快；数值为 0 表示完全使用 CPU 运行模型。该设置仅在启用 GPU 加速时生效，如果遇到显存不足或程序异常退出，请适当调低该数值。</p>
+          </div>
+        </div>
+        <div class="mb-4"></div>
         <div>
           <button type="button" class="btn btn-primary" @click="saveOptions" :disabled="disabledSaveBtn">保存设置</button>
         </div>
@@ -398,7 +378,6 @@
         <ol>
           <li>中文发音人可以朗读中文和英文</li>
           <li>英文发音人只能朗读英文</li>
-          <li>OCR 识别完成后自动朗读和自动翻译不能同时开启，开启自动翻译后 OCR 自动朗读会被取消</li>
           <li>Windows10 及以上的系统可以在 设置 - 时间和语言 - 语音 - 已安装的语音包添加语音库</li>
           <li>快捷键不建议使用单独的一个 Ctrl 或 Shift 之类的按键，这些按键是 Windows 的快捷键，设置后可能无法成功绑定。如果需要使用 Ctrl 或 Shift 的话，可以使用 Ctrl + 按键2 之类的组合方式。</li>
         </ol>
@@ -410,7 +389,6 @@
 <script>
 import Voice from './../modules/voice';
 import ocrLanguageList from './../modules/ocr-language-list';
-import translationLanguageList from './../modules/language-list';
 
 export default {
   name: 'options-page',
@@ -462,15 +440,12 @@ export default {
         specificAreaApi: '腾讯云通用印刷体识别',
         specificAreaProvider: 'tencent',
         specificAreaAuto: '无',
-        ocrAutoVoice: false,
-        translationAutoVoice: false,
-        autoTranslation: false,
         clipboardTranslation: false,
         clipboardTranslationKeyName: 'F4',
         keySound: true,
-        shortcutTranslationProvider: 'baidu',
-        shortcutTranslationLanguageSelected1: 'auto',
-        shortcutTranslationLanguageSelected2: 'zh'
+        hymt3Gpu: 'no_gpu',
+        hymt3ModelPath: '',
+        hymt3GpuLayers: 0
       },
       voiceLibraryList: [],
       hotKeyFunction: [
@@ -501,30 +476,46 @@ export default {
         {code: 'ap-guangzhou', name: '亚洲-广州'},
         {code: 'ap-hongkong', name: '亚洲-香港'},
         {code: 'na-toronto', name: '北美-多伦多'}
-      ],
-      translationLanguageList1: [],
-      translationLanguageList2: []
+      ]
     }
   },
   methods: {
     /**
-     * 加载和设置快捷键翻译的语言列表
-     * @param {boolean} translationProviderChange 是否是翻译引擎改变事件
+     * 打开 hy-mt3 模型文件目录
      */
-    changeTranslationLanguageList(translationProviderChange = false) {
-      // 重新设置语言选择列表
-      this.translationLanguageList1 = translationLanguageList[
-        this.optionsSelected.shortcutTranslationProvider
-      ];
-      this.translationLanguageList2 = translationLanguageList[
-        this.optionsSelected.shortcutTranslationProvider
-      ].filter(item => item.code !== 'auto')
-      // 如果是翻译引擎改变事件
-      if (translationProviderChange) {
-        // 把默认选中的语言更改为语言选择列表的第一项
-        this.optionsSelected.shortcutTranslationLanguageSelected1 = this.translationLanguageList1[0].code;
-        this.optionsSelected.shortcutTranslationLanguageSelected2 = this.translationLanguageList2[0].code;
+    async openHyMT3ModelDir() {
+      // 主进程使用 ipcMain.handle 注册，必须用 invoke 调用才能拿到返回结果
+      const result = await window.electronAPI.ipcRenderer.invoke('openHyMT3ModelDir');
+      if (result.result !== 'success') {
+        await window.electronAPI.ipcRenderer.invoke('dialog', {
+          name: 'showMessageBox',
+          options: {
+            title: '打开目录出错',
+            message: result.msg,
+            buttons: ['关闭'],
+            type: 'error',
+            noLink: true
+          }
+        });
       }
+    },
+    /**
+     * 通过浏览器打开链接
+     * @param {Event} ev 事件对象
+     */
+    openLink(ev) {
+      ev.preventDefault();
+      const url = ev.target.href;
+      window.electronAPI.ipcRenderer.send('openLink', url);
+    },
+    /**
+     * 打开 hy-mt3 模型文件选择对话框
+     */
+    async openHyMT3ModelFileSelectDialog() {
+      const filePath = await window.electronAPI.ipcRenderer.invoke('openHyMT3ModelFileSelectDialog');
+      // 取消选择或返回值异常时不做修改，避免把非字符串（undefined、null、数组等）写入选项
+      if (typeof filePath !== 'string' || filePath === '') return;
+      this.optionsSelected.hymt3ModelPath = filePath;
     },
     /**
      * 平滑滚动到指定的页面区域标题
@@ -647,20 +638,6 @@ export default {
         });
         return false;
       }
-      // 检查自动翻译的语言设置，原文语言和译文语言是否相同
-      if (this.optionsSelected.shortcutTranslationLanguageSelected1 === this.optionsSelected.shortcutTranslationLanguageSelected2) {
-        await window.electronAPI.ipcRenderer.invoke('dialog', {
-          name: 'showMessageBox',
-          options: {
-            title: '快捷键翻译语言冲突',
-            message: '快捷键翻译的原文语言和译文语言不能使用同一种语言！',
-            buttons: ['知道了'],
-            type: 'error',
-            noLink: true
-          }
-        });
-        return false;
-      }
       // 要保存的数据
       const submitData = this.optionsSelected;
       // 设置全局快捷键调用的提供商
@@ -712,8 +689,6 @@ export default {
     this.optionsSelected = this.$store.state.options;
     // 加载语音库
     this.loadVoiceLibraryList();
-    // 加载和设置快捷键翻译的语言列表
-    this.changeTranslationLanguageList(false);
   }
 }
 </script>

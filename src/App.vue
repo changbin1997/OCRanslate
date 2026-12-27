@@ -56,31 +56,47 @@ export default {
       if (args.result === 'success' && args.img !== undefined && args.list !== undefined) {
         // 更改 vuex 存储的自动执行
         this.$store.commit('changeAuto', args.auto);
-        this.$store.commit('changeOcrResult', args);
-        this.$router.push({
-          name: 'ocrPage',
-          query: {
-            ocrResult: 'xxx',
-            time: String(Date.parse(new Date()))
-          }
-        });
+        // 如果设置了识别完成后自动翻译和朗读译文
+        if (args.auto === '识别完成后自动翻译和朗读译文') {
+          // 把 OCR 结果保存到 vuex，翻译页面可以直接从 vuex 读取文字
+          this.$store.commit('changeTranslation', args.list.join('\n'));
+          // 跳转到翻译页面
+          this.$router.push({
+            name: 'translationPage',
+            query: {type: 'OCR翻译', time: String(Date.parse(new Date()))},
+          });
+        }else {
+          // 把 OCR 识别结果保存到 vuex
+          this.$store.commit('changeOcrResult', args);
+          // 跳转到 OCR 页面
+          this.$router.push({
+            name: 'ocrPage',
+            query: {
+              ocrResult: 'xxx',
+              time: String(Date.parse(new Date()))
+            }
+          });
+        }
       }
+    });
+
+    // 接收剪贴板读取的文本，用于快捷键触发的剪贴板翻译
+    window.electronAPI.onResponse('clipboardTranslate', (ev, args) => {
+      if (typeof args !== 'string' || args === '') return;
+      // 把剪贴板读取的文字保存到 vuex，翻译页面可以直接读取使用
+      this.$store.commit('changeTranslation', args);
+      // 更改 vuex 存储的自动执行
+      this.$store.commit('changeAuto', '识别完成后自动翻译和朗读译文');
+      // 跳转到翻译页面
+      this.$router.push({
+        name: 'translationPage',
+        query: {type: 'OCR翻译', time: String(Date.parse(new Date()))}
+      });
     });
 
     // 跳转到指定页面
     window.electronAPI.onResponse('toPage', (ev, args) => {
       this.$router.push({name: args});
-    });
-
-    // 接收截图自动翻译和剪贴板翻译的结果
-    window.electronAPI.onResponse('translationResult', (ev, args) => {
-      // 把翻译结果传给 vuex，方便翻译页面获取显示
-      this.$store.commit('changeTranslationResult', args.data);
-      // 转到翻译页
-      this.$router.push({
-        name: 'translationPage',
-        query: {type: '显示翻译结果', timestamp: String(new Date().getTime())}
-      });
     });
 
     // 播放音效

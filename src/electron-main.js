@@ -30,12 +30,6 @@ if (!app.requestSingleInstanceLock()) {
       Menu.setApplicationMenu(null);
     }
 
-    // 关闭事件
-    mainWindow.on('closed', () => {
-      globalShortcut.unregisterAll();
-      mainWindow = null;
-    });
-
     // 窗口最小化
     mainWindow.on('minimize', () => {
       mainWindow.hide();
@@ -60,5 +54,12 @@ if (!app.requestSingleInstanceLock()) {
     await myApp.trayMenu(mainWindow);
     // 处理 ipc 请求
     myApp.ipc(mainWindow);
+
+    // 关闭事件
+    mainWindow.on('closed', () => {
+      myApp.closedApp();
+      globalShortcut.unregisterAll();
+      mainWindow = null;
+    });
   });
 }

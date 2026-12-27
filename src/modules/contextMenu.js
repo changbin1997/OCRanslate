@@ -57,7 +57,8 @@ module.exports = class ContextMenu {
         { label: '腾讯翻译', type: 'radio' },
         { label: '讯飞翻译', type: 'radio' },
         { label: '阿里翻译', type: 'radio' },
-        { label: '有道翻译', type: 'radio' }
+        { label: '有道翻译', type: 'radio' },
+        { label: 'Hy-MT3（离线翻译）', type: 'radio' }
       ];
 
       // 检查传入的 defaultLabel 是否在列表中，若不在则默认选中第一项

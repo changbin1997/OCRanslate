@@ -99,8 +99,10 @@
       "!**/public/**",
       "!**/vue.config.js",
       "!**/data.db",
+      "!**/data.db.bak",
       "!**/screenshot/**",
       "!**/tessdata/**",
+      "!**/hy-mt3/**",
       "!**/release/**",
       "!**/.tmp*/**",
       "!**/.workbuddy/**",
@@ -116,7 +118,9 @@
       "!**/node_modules/tesseract.js-core/tesseract-core-lstm*",
       "!**/node_modules/tesseract.js-core/tesseract-core-simd.wasm.js",
       "!**/node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
-      "!**/node_modules/tesseract.js-core/tesseract-core-relaxedsimd*"
+      "!**/node_modules/tesseract.js-core/tesseract-core-relaxedsimd*",
+      "!**/node_modules/@node-llama-cpp/*/bins/**/*",
+      "**/node_modules/@node-llama-cpp/${os}-${arch}*/bins/**/*"
     ],
     "extraFiles": [
       {
@@ -150,12 +154,17 @@
       {
         "from": "tessdata/下载语言模型文件.txt",
         "to": "tessdata/下载语言模型文件.txt"
+      },
+      {
+        "from": "hy-mt3/模型下载说明.txt",
+        "to": "hy-mt3/模型下载说明.txt"
       }
     ]
   },
   "dependencies": {
     "axios": "^1.22.0",
     "node-fetch": "^2.7.0",
+    "node-llama-cpp": "^3.22.5",
     "onnxruntime-node": "^1.30.0",
     "ppu-paddle-ocr": "^6.6.0",
     "screenshot-desktop": "^1.15.0",

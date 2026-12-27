@@ -7,8 +7,10 @@ const TesseractOcr = require('./TesseractOcr');
 const selectorWindow = require('./selector-window');
 const ScreenshotOcr = require('./screenshotOcr');
 const path = require("path");
+const HyMT3Translator = require('./HyMT3Translator');
 let disabled = false; // 用于禁用截图识别
 let tray = null;  // 用来存储系统托盘
+let hyMT3Translator = null;  // 存储 hy-mt3 翻译
 
 module.exports = class MyApp {
   data = null;
@@ -63,6 +65,13 @@ module.exports = class MyApp {
       // 退出软件
       app.quit();
     }
+  }
+
+  /**
+   * 释放一些资源
+   */
+  closedApp() {
+    if (hyMT3Translator !== null) hyMT3Translator.dispose();
   }
 
   /**
@@ -154,34 +163,7 @@ module.exports = class MyApp {
           return false;
         }
         result.auto = this.options.options.key1Auto;
-        // 是否开启了自动翻译
-        if (this.options.options.key1Auto === '识别完成后自动翻译和朗读译文') {
-          // 把识别结果数组用换行符拆分为 string 作为翻译的原文
-          const q = result.list.join('\n');
-          // 翻译
-          const translation = new Translation(this.options.options);
-          const translationResult = await translation.translation(
-            this.options.options.shortcutTranslationProvider,
-            q,
-            this.options.options.shortcutTranslationLanguageSelected1,
-            this.options.options.shortcutTranslationLanguageSelected2
-          );
-          // 翻译出错
-          if (translationResult.result !== 'success') {
-            await dialog.showMessageBox(mainWindow, {
-              title:'翻译出错',
-              message: translationResult.msg,
-              type: 'error',
-              buttons: ['关闭'],
-              noLink: true
-            });
-            return false;
-          }
-          // 把翻译结果传到前端
-          mainWindow.webContents.send('translationResult', translationResult);
-        }else {
-          mainWindow.webContents.send('ocrResult', result);
-        }
+        mainWindow.webContents.send('ocrResult', result);
       });
     }
 
@@ -213,34 +195,7 @@ module.exports = class MyApp {
           return false;
         }
         result.auto = this.options.options.key2Auto;
-        // 是否开启了自动翻译
-        if (this.options.options.key2Auto === '识别完成后自动翻译和朗读译文') {
-          // 把识别结果数组用换行符拆分为 string 作为翻译的原文
-          const q = result.list.join('\n');
-          // 翻译
-          const translation = new Translation(this.options.options);
-          const translationResult = await translation.translation(
-            this.options.options.shortcutTranslationProvider,
-            q,
-            this.options.options.shortcutTranslationLanguageSelected1,
-            this.options.options.shortcutTranslationLanguageSelected2
-          );
-          // 翻译出错
-          if (translationResult.result !== 'success') {
-            await dialog.showMessageBox(mainWindow, {
-              title:'翻译出错',
-              message: translationResult.msg,
-              type: 'error',
-              buttons: ['关闭'],
-              noLink: true
-            });
-            return false;
-          }
-          // 把翻译结果传到前端
-          mainWindow.webContents.send('translationResult', translationResult);
-        }else {
-          mainWindow.webContents.send('ocrResult', result);
-        }
+        mainWindow.webContents.send('ocrResult', result);
       });
     }
 
@@ -283,34 +238,7 @@ module.exports = class MyApp {
           return false;
         }
         result.auto = this.options.options.specificAreaAuto;
-        // 是否开启了自动翻译
-        if (this.options.options.specificAreaAuto === '识别完成后自动翻译和朗读译文') {
-          // 把识别结果数组用换行符拆分为 string 作为翻译的原文
-          const q = result.list.join('\n');
-          // 翻译
-          const translation = new Translation(this.options.options);
-          const translationResult = await translation.translation(
-            this.options.options.shortcutTranslationProvider,
-            q,
-            this.options.options.shortcutTranslationLanguageSelected1,
-            this.options.options.shortcutTranslationLanguageSelected2
-          );
-          // 翻译出错
-          if (translationResult.result !== 'success') {
-            await dialog.showMessageBox(mainWindow, {
-              title:'翻译出错',
-              message: translationResult.msg,
-              type: 'error',
-              buttons: ['关闭'],
-              noLink: true
-            });
-            return false;
-          }
-          // 把翻译结果传到前端
-          mainWindow.webContents.send('translationResult', translationResult);
-        }else {
-          mainWindow.webContents.send('ocrResult', result);
-        }
+        mainWindow.webContents.send('ocrResult', result);
       });
     }
 
@@ -325,29 +253,9 @@ module.exports = class MyApp {
           );
         }
         // 读取剪贴板的文字
-        const clipboardText = clipboard.readText();
+        const clipboardText = await clipboard.readText();
         if (clipboardText === '') return false;
-        // 翻译
-        const translation = new Translation(this.options.options);
-        const translationResult = await translation.translation(
-          this.options.options.shortcutTranslationProvider,
-          clipboardText,
-          this.options.options.shortcutTranslationLanguageSelected1,
-          this.options.options.shortcutTranslationLanguageSelected2
-        );
-        // 翻译出错
-        if (translationResult.result !== 'success') {
-          await dialog.showMessageBox(mainWindow, {
-            title:'翻译出错',
-            message: translationResult.msg,
-            type: 'error',
-            buttons: ['关闭'],
-            noLink: true
-          });
-          return false;
-        }
-        // 把翻译结果传到前端
-        mainWindow.webContents.send('translationResult', translationResult);
+        mainWindow.webContents.send('clipboardTranslate', clipboardText);
       });
     }
   }
@@ -413,8 +321,30 @@ module.exports = class MyApp {
 
     // 翻译
     ipcMain.handle('translation', async (ev, args) => {
-      const translation = new Translation(args.options);
-      return await translation.translation(args.provider, args.q, args.from, args.to);
+      if (args.provider === 'hymt3') {
+        // 如果还没有初始化翻译模块就初始化翻译模块
+        if (hyMT3Translator === null) {
+          const gpuOptions = {no_gpu: false, cuda: 'cuda', auto: 'auto'};
+          hyMT3Translator = new HyMT3Translator({
+            gpu: gpuOptions[this.options.options.hymt3Gpu],
+            modelPath: this.options.options.hymt3ModelPath,
+            gpuLayers: this.options.options.hymt3GpuLayers,
+            contextSize: 1024,
+            maxTokens: 2048,
+            stream: true
+          });
+        }
+        return await hyMT3Translator.translate({
+          text: args.q,
+          targetLang: args.to,
+          onChunk: chunk => {
+            mainWindow.webContents.send('llmResult', chunk);
+          }
+        });
+      }else {
+        const translation = new Translation(args.options);
+        return await translation.translation(args.provider, args.q, args.from, args.to);
+      }
     });
 
     // 获取选项
@@ -532,6 +462,33 @@ module.exports = class MyApp {
     ipcMain.handle('openDir', () => {
       const tesseractOcr = new TesseractOcr();
       return tesseractOcr.openDir();
+    });
+
+    // 打开 hy-mt3 模型文件选择对话框
+    ipcMain.handle('openHyMT3ModelFileSelectDialog', () => {
+      const filePaths = dialog.showOpenDialogSync(mainWindow, {
+        title: 'Hy-MT3 GGUF 模型文件选择',
+        defaultPath: path.join(process.cwd(), 'hy-mt3'),
+        properties: ['openFile'],
+        filters: [
+          {name: 'GGUF模型文件', extensions: ['gguf']}
+        ]
+      });
+      // 取消选择时返回 undefined，选中时返回路径数组，这里统一返回单个路径字符串或 null
+      if (!Array.isArray(filePaths) || filePaths.length < 1) return null;
+      return filePaths[0];
+    });
+
+    // 在资源管理器显示hy-mt3目录
+    ipcMain.handle('openHyMT3ModelDir', async () => {
+      try {
+        // shell.openPath 失败时不会抛异常，而是返回非空错误信息字符串
+        const errMsg = await shell.openPath(path.join(process.cwd(), 'hy-mt3'));
+        if (errMsg !== '') return {result: 'error', msg: errMsg};
+        return {result: 'success'};
+      }catch (error) {
+        return {result: 'error', msg: error.message};
+      }
     });
   }
 };

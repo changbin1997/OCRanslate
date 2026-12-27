@@ -77,11 +77,11 @@ export default {
       disabledSubmitBtn: false,
       voice: null,
       disabledVoiceBtn: false,
-      available: {baidu: false, tencent: false, xunfei: false, ali: false, youdao: false},
+      available: {baidu: false, tencent: false, xunfei: false, ali: false, youdao: false, hymt3: true},
       translationResult: null,
       favorite: false,
       favoriteId: null,
-      providerName: {baidu: '百度翻译', tencent: '腾讯翻译', xunfei: '讯飞翻译', youdao: '有道翻译', ali: '阿里翻译'},
+      providerName: {baidu: '百度翻译', tencent: '腾讯翻译', xunfei: '讯飞翻译', youdao: '有道翻译', ali: '阿里翻译', hymt3: 'Hy-MT3（离线翻译）'},
       announce: '',
       provider: 'baidu'
     }
@@ -305,6 +305,8 @@ export default {
       this.translationResult = null;
       this.favorite = false;
       this.favoriteId = null;
+      // 清空翻译结果
+      this.resultText = '';
       // 如果没有填写 API 密钥就弹出提示
       if (!this.available[this.provider]) {
         window.electronAPI.ipcRenderer.invoke('dialog', {
@@ -375,53 +377,26 @@ export default {
         return false;
       }
       // 显示译文
-      const resultList = [];
-      result.data.trans_result.forEach(val => {
-        resultList.push(val.dst);
-      });
-      this.resultText = resultList.join("\n");
-      this.announce = resultList.join('<br />');
-      this.translationResult = result.data;
+      if (this.provider === 'hymt3') {
+        if (result.dst !== undefined) this.resultText = result.dst;
+        // 让屏幕阅读器朗读译文
+        this.announce = this.resultText.replace('\n', '<br />');
+      }else {
+        const resultList = [];
+        result.data.trans_result.forEach(val => {
+          resultList.push(val.dst);
+        });
+        this.resultText = resultList.join("\n");
+        // 让屏幕阅读器朗读译文
+        this.announce = resultList.join('<br />');
+        this.translationResult = result.data;
+      }
       // 如果开启了翻译完成后自动朗读就朗读译文
-      if (this.$store.state.auto === '识别完成后自动翻译和朗读译文' || this.$store.state.options.translationAutoVoice) {
+      if (this.$store.state.auto === '识别完成后自动翻译和朗读译文') {
         this.startVoice(this.resultText);
       }
       // 清除自动执行
       this.$store.commit('changeAuto', '');
-    },
-    /**
-     * 显示 OCR 截图翻译和剪贴板翻译的结果
-     */
-    showAutoTranslationResult() {
-      // 重置翻译结果和翻译收藏
-      this.translationResult = null;
-      this.favorite = false;
-      this.favoriteId = null;
-
-      const resultList = [];  // 用于存储处理后的译文
-      const originalList = [];  // 用于存储处理后的原文
-      // 从 vuex 获取翻译结果
-      const result = this.$store.state.translationResult;
-
-      // 显示翻译结果的原文语言和译文语言
-      this.languageSelected1 = result.from;
-      this.languageSelected2 = result.to;
-
-      // 显示翻译结果译文和原文
-      result.trans_result.forEach(val => {
-        // 获取译文
-        resultList.push(val.dst);
-        // 获取原文
-        originalList.push(val.src);
-      });
-      // 使用换行符把译文数组拆分为 string 传给 resultText 显示
-      this.resultText = resultList.join('\n');
-      // 使用换行符把原文数组拆分为 string 传给 originalText 显示
-      this.originalText = originalList.join('\n');
-      // 把翻译结果传一份到 data，方便用于收藏
-      this.translationResult = result;
-      // 朗读译文
-      this.startVoice(this.resultText);
     },
     /**
      * 清空翻译内容、结果、收藏状态和自动执行状态
@@ -569,19 +544,15 @@ export default {
      * @returns {void}
      */
     autoTranslation() {
-      if (
-          this.$route.query.ocrTranslation !== undefined &&
-          this.$store.state.translation !== null &&
-          Number(this.$route.query.ocrTranslation) === this.$store.state.translation.length
-      ) {
-        // 把 Vuex 中的需要翻译的内容添加到原文输入框
-        this.originalText = this.$store.state.translation;
-        // 清空 Vuex 中存储的需要翻译的内容
-        this.$store.commit('changeTranslation', null);
-        // 如果开启了自动翻译就提交翻译
-        if (this.$store.state.auto === '识别完成后自动翻译和朗读译文' || this.$store.state.options.autoTranslation) {
-          this.submit();
-        }
+      if (this.$route.query.type !== 'OCR翻译') return;
+      if (this.$store.state.translation === null || this.$store.state.translation === '') return;
+      // 把 Vuex 中的需要翻译的内容添加到原文输入框
+      this.originalText = this.$store.state.translation;
+      // 清空 Vuex 中存储的需要翻译的内容
+      this.$store.commit('changeTranslation', null);
+      // 如果开启了自动翻译就提交翻译
+      if (this.$store.state.auto === '识别完成后自动翻译和朗读译文') {
+        this.submit();
       }
     },
     /**
@@ -639,7 +610,14 @@ export default {
      * @param {String} provider 提供商
      */
     setLanguageList(provider = 'baidu') {
-      this.languageList1 = languageList[provider];
+      // 加载原文语言
+      if (provider === 'hymt3') {
+        // Hy-MT3 不需要选择原文语言
+        this.languageList1 = [{name: '自动检测语言', code: 'auto'}];
+      }else {
+        this.languageList1 = languageList[provider];
+      }
+      // 加载译文语言，过滤自动检测语言
       this.languageList2 = languageList[provider].filter(item => item.code !== 'auto');
       // 根据提供商更改默认语言的选项
       if (provider === 'xunfei') {
@@ -650,6 +628,10 @@ export default {
         // 有道
         this.languageSelected1 = 'auto';
         this.languageSelected2 = 'zh-CHS';
+      }else if (provider === 'hymt3') {
+        // Hy-MT3
+        this.languageSelected1 = 'auto';
+        this.languageSelected2 = '简体中文';
       }else {
         // 其它
         this.languageSelected1 = 'auto';
@@ -657,7 +639,7 @@ export default {
       }
       // 设置标题栏
       document.title = `翻译 - ${this.providerName[this.provider]} - OCRanslate`;
-    }
+    },
   },
   created() {
     document.title = '翻译 - OCRanslate';
@@ -668,24 +650,10 @@ export default {
       speed: this.$store.state.options.translationVoiceSpeed
     });
 
-    // 如果路由中包含显示翻译结果
-    if (this.$route.query.type === '显示翻译结果') {
-      // 如果当前提供商不是快捷键翻译的提供商，或还没有加载语言列表就根据快捷键翻译的提供商加载语言列表
-      if (
-        this.provider !== this.$store.state.options.shortcutTranslationProvider ||
-        this.languageList1.length < 1 ||
-        this.languageList2.length < 1
-      ) {
-        this.provider = this.$store.state.options.shortcutTranslationProvider;
-        this.setLanguageList(this.provider);
-      }
-      this.showAutoTranslationResult();
-    }else {
-      // 尝试获取和设置上次使用的翻译选项
-      if (!this.getLastTranslationOptions()) {
-        // 如果没有数据或出错就根据默认的提供商加载语言选择列表
-        this.setLanguageList(this.provider);
-      }
+    // 尝试获取和设置上次使用的翻译选项
+    if (!this.getLastTranslationOptions()) {
+      // 如果没有数据或出错就根据默认的提供商加载语言选择列表
+      this.setLanguageList(this.provider);
     }
     
     // 检查 API 密钥
@@ -694,6 +662,17 @@ export default {
     if (this.$route.query.type === 'OCR翻译') {
       this.autoTranslation();
     }
+
+    // 监听本地 HY-MT3 LLM 的流式输出
+    window.electronAPI.onResponse('llmResult', (ev, args) => {
+      if (typeof args === 'string') {
+        this.resultText += args;
+      }
+    });
+  },
+  beforeDestroy() {
+    // preload.js 中的 removeListener 按频道移除通过 on / onResponse 注册的监听
+    window.electronAPI.ipcRenderer.removeListener('llmResult');
   },
   watch: {
     // 监听路由参数变化
@@ -703,10 +682,6 @@ export default {
           // 检查路由是否有 OCR翻译
           if (to.query.type === 'OCR翻译') {
             this.autoTranslation();
-          }
-          // 检查路由是否有显示翻译结果
-          if (to.query.type === '显示翻译结果') {
-            this.showAutoTranslationResult();
           }
         }
       }
