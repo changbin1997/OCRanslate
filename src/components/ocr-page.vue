@@ -6,7 +6,7 @@
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="avcclose"><path id="stroke1" d="M16.9503 7.05029L12.0005 12M12.0005 12L7.05078 16.9498M12.0005 12L16.9503 16.9498M12.0005 12L7.05078 7.05029" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>清空</span>
         </button>
-        <button type="button" title="朗读识别结果" class="btn" :disabled="ocrText < 1 || disabledVoiceBtn" @click="startVoice">
+        <button type="button" title="朗读识别结果" class="btn" :disabled="ocrText < 1" @click="toggleVoice">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cvtsound"><path id="fill1" d="M14.0002 21L5.99902 16.5V7.5L14.0002 3V21Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill1)"/><path id="fill2" d="M2 16.5L2 7.5H5.99882L5.99882 16.5L2 16.5Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill2)"/><path id="stroke1" d="M5.99882 16.5L2 16.5L2 7.5H5.99882M5.99882 16.5L14 21V3L5.99882 7.5M5.99882 16.5L5.99882 7.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M17.9902 13.5059C18.3184 13.0719 18.4961 12.5428 18.4963 11.9987C18.4965 11.4546 18.3192 10.9254 17.9913 10.4912M20.7813 15.618C21.5689 14.5765 21.9953 13.3066 21.9957 12.0008C21.9962 10.6951 21.5707 9.42481 20.7838 8.38281" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>朗读</span>
         </button>
@@ -114,7 +114,7 @@ export default {
       },
       ocrText: '',
       voice: null,
-      disabledVoiceBtn: false,
+      voiceSpeaking: false,
       available: {
         baidu: false, 
         tencent: false, 
@@ -585,14 +585,14 @@ export default {
      * @returns {void}
      */
     clear() {
+      // 正在朗读时先停止朗读
+      this.stopVoice();
       this.ocrText = '';
       this.imgOptions.url = '';
       this.imgOptions.show = false;
       // 重置图片的缩放、位置和拖动状态
       this.resetImageView();
       this.showGuide = true;
-      // 语音实例未初始化时跳过，避免报错
-      if (this.voice !== null && this.voice !== undefined) this.voice.stop();
       this.$store.commit('changeAuto', '');
       this.announce = '';
     },
@@ -611,6 +611,8 @@ export default {
      */
     toTranslationPage() {
       if (this.ocrText === '') return false;
+      // 正在朗读时先停止朗读
+      if (this.voiceSpeaking) this.stopVoice();
       // 把需要翻译的内容放到 Vuex
       this.$store.commit('changeTranslation', this.ocrText);
       // 转到翻译页
@@ -620,22 +622,46 @@ export default {
       });
     },
     /**
-     * 使用语音模块朗读当前识别文本
+     * 切换语音朗读状态：未朗读时开始朗读，正在朗读时停止朗读
      * @returns {void|false} 若无识别结果返回 false，否则无返回值
+     */
+    toggleVoice() {
+      if (this.ocrText === '') return false;
+      // 正在朗读时再次点击则停止朗读
+      if (this.voiceSpeaking) {
+        this.stopVoice();
+        return;
+      }
+      this.startVoice();
+    },
+    /**
+     * 使用语音模块朗读当前识别文本
+     * @returns {void|false} 若无识别结果或语音模块未初始化返回 false，否则无返回值
      */
     startVoice() {
       if (this.ocrText === '') return false;
-      this.voice.start({
+      // 语音实例未初始化时跳过，避免报错
+      if (this.voice === null || this.voice === undefined) return false;
+      const started = this.voice.start({
         text: this.ocrText,
         start: () => {
-          // 开始朗读后禁用朗读按钮
-          this.disabledVoiceBtn = true;
+          this.voiceSpeaking = true;
         },
         stop: () => {
-          // 停止朗读后恢复朗读按钮
-          this.disabledVoiceBtn = false;
+          this.voiceSpeaking = false;
         }
       });
+      // 开始朗读成功后立即标记为朗读中，避免开始事件触发前再次点击无法停止
+      if (started) this.voiceSpeaking = true;
+    },
+    /**
+     * 停止语音朗读并重置朗读状态
+     * @returns {void}
+     */
+    stopVoice() {
+      // 语音实例未初始化时跳过，避免报错
+      if (this.voice !== null && this.voice !== undefined) this.voice.stop();
+      this.voiceSpeaking = false;
     },
     /**
      * 初始化语音朗读实例，根据设置配置音量与速度

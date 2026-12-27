@@ -32,7 +32,6 @@ export default class Voice {
         this.resolveVoiceLibrary();
       });
     }
-    this.utterThis = new SpeechSynthesisUtterance();
   }
 
   /**
@@ -107,8 +106,6 @@ export default class Voice {
    * @returns {boolean} 返回是否开始朗读成功
    */
   start(options) {
-    // 设置合成的文本内容
-    this.utterThis.text = options.text;
     // 是否有合适的语音库
     if (this.voiceLibrary === undefined || this.voiceLibrary === null) {
       // 再尝试解析一次（防止 start 在延迟获取完成前被调用）
@@ -120,6 +117,14 @@ export default class Voice {
       }
       return false;
     }
+    // 如果正在朗读或队列中还有未播放的内容，先停止之前的朗读，避免重复播放
+    if (this.synth.speaking || this.synth.pending) {
+      this.stop();
+    }
+    // 创建本次朗读的语音实例
+    this.utterThis = new SpeechSynthesisUtterance();
+    // 设置合成的文本内容
+    this.utterThis.text = options.text;
     // 设置语音库
     this.utterThis.voice = this.voiceLibrary;
     // 设置音量
@@ -134,14 +139,21 @@ export default class Voice {
         options.start();
       }
     }
-    // 朗读已停止
+    // 朗读已结束
     this.utterThis.onend = () => {
+      if (typeof options.stop === "function") {
+        options.stop();
+      }
+    }
+    // 朗读出错（包括被浏览器中断）时也通知调用方已停止
+    this.utterThis.onerror = () => {
       if (typeof options.stop === "function") {
         options.stop();
       }
     }
     // 开始朗读
     this.synth.speak(this.utterThis);
+    return true;
   }
 
   /**
@@ -149,6 +161,12 @@ export default class Voice {
    * @returns {void}
    */
   stop() {
+    // 先移除回调，避免取消朗读时触发的 end / error 事件影响调用方的状态
+    if (this.utterThis !== null) {
+      this.utterThis.onstart = null;
+      this.utterThis.onend = null;
+      this.utterThis.onerror = null;
+    }
     this.synth.cancel();
   }
 }

@@ -7,7 +7,7 @@
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="avcclose"><path id="stroke1" d="M16.9503 7.05029L12.0005 12M12.0005 12L7.05078 16.9498M12.0005 12L16.9503 16.9498M12.0005 12L7.05078 7.05029" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>清空</span>
         </button>
-        <button type="button" :class="{'text-primary': favorite}"  title="把本次翻译添加到收藏" class="btn" :disabled="translationResult === null || disabledVoiceBtn" @click="addToFavorites">
+        <button type="button" :class="{'text-primary': favorite}"  title="把本次翻译添加到收藏" class="btn" :disabled="translationResult === null" @click="addToFavorites">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cwastar-1"><path id="fill1" d="M12 3L15.2292 8.52274L21.5 9.87539L17.225 14.6413L17.8713 21L12 18.4227L6.12868 21L6.775 14.6413L2.5 9.87539L8.77077 8.52274L12 3Z" fill="transparent" mask="url(#t-icon-star-1-overlap-fill1)"/><path id="stroke1" d="M12 3L15.2292 8.52274L21.5 9.87539L17.225 14.6413L17.8713 21L12 18.4227L6.12868 21L6.775 14.6413L2.5 9.87539L8.77077 8.52274L12 3Z" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>收藏</span>
         </button>
@@ -30,7 +30,7 @@
       </div>
       <!--译文操作区域-->
       <div class="btn-group btn-box">
-        <button type="button" title="朗读译文" class="btn" :disabled="resultText.length < 1 || disabledVoiceBtn" @click="startVoice(resultText)">
+        <button type="button" title="朗读译文" class="btn" :disabled="resultText.length < 1" @click="toggleVoice">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="cvtsound"><path id="fill1" d="M14.0002 21L5.99902 16.5V7.5L14.0002 3V21Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill1)"/><path id="fill2" d="M2 16.5L2 7.5H5.99882L5.99882 16.5L2 16.5Z" fill="transparent" mask="url(#t-icon-sound-overlap-fill2)"/><path id="stroke1" d="M5.99882 16.5L2 16.5L2 7.5H5.99882M5.99882 16.5L14 21V3L5.99882 7.5M5.99882 16.5L5.99882 7.5" stroke-linecap="square" stroke-width="2" stroke="currentColor"/><path id="stroke2" d="M17.9902 13.5059C18.3184 13.0719 18.4961 12.5428 18.4963 11.9987C18.4965 11.4546 18.3192 10.9254 17.9913 10.4912M20.7813 15.618C21.5689 14.5765 21.9953 13.3066 21.9957 12.0008C21.9962 10.6951 21.5707 9.42481 20.7838 8.38281" stroke-linecap="square" stroke-width="2" stroke="currentColor"/></g></svg>
           <span>朗读</span>
         </button>
@@ -76,7 +76,7 @@ export default {
       originalText: '',
       disabledSubmitBtn: false,
       voice: null,
-      disabledVoiceBtn: false,
+      voiceSpeaking: false,
       available: {baidu: false, tencent: false, xunfei: false, ali: false, youdao: false, hymt3: true},
       translationResult: null,
       favorite: false,
@@ -297,6 +297,8 @@ export default {
      * @returns {Promise<void|false>} 若出错或无翻译内容则返回 false，否则返回 void
      */
     async submit() {
+      // 正在朗读时先停止朗读
+      if (this.voiceSpeaking) this.stopVoice();
       // 记住本次使用的翻译选项
       this.setLastTranslationOptions();
       // 重置翻译结果和翻译收藏
@@ -416,14 +418,37 @@ export default {
      * @returns {void}
      */
     clear() {
+      // 正在朗读时先停止朗读
+      this.stopVoice();
       this.resultText = '';
       this.originalText = '';
-      this.voice.stop();
       this.translationResult = null;
       this.favorite = false;
       this.favoriteId = null;
       this.$store.commit('changeAuto', '');
       this.announce = '';
+    },
+    /**
+     * 切换译文朗读状态：未朗读时开始朗读，正在朗读时停止朗读
+     * @returns {void|false} 若无译文返回 false，否则无返回值
+     */
+    toggleVoice() {
+      if (this.resultText === '') return false;
+      // 正在朗读时再次点击则停止朗读
+      if (this.voiceSpeaking) {
+        this.stopVoice();
+        return;
+      }
+      this.startVoice(this.resultText);
+    },
+    /**
+     * 停止语音朗读并重置朗读状态
+     * @returns {void}
+     */
+    stopVoice() {
+      // 语音实例未初始化时跳过，避免报错
+      if (this.voice !== null && this.voice !== undefined) this.voice.stop();
+      this.voiceSpeaking = false;
     },
     /**
      * 启动文本语音朗读，支持自动选择或指定语音库
@@ -475,17 +500,17 @@ export default {
       }
 
       // 开始朗读
-      this.voice.start({
+      const started = this.voice.start({
         text: text,
         start: () => {
-          // 开始朗读后禁用朗读按钮
-          this.disabledVoiceBtn = true;
+          this.voiceSpeaking = true;
         },
         stop: () => {
-          // 停止朗读后恢复朗读按钮
-          this.disabledVoiceBtn = false;
+          this.voiceSpeaking = false;
         }
       });
+      // 开始朗读成功后立即标记为朗读中，避免开始事件触发前再次点击无法停止
+      if (started) this.voiceSpeaking = true;
     },
     /**
      * 将译文复制到系统剪贴板
