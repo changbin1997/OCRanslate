@@ -8,6 +8,7 @@ const selectorWindow = require('./selector-window');
 const ScreenshotOcr = require('./screenshotOcr');
 const path = require("path");
 const HyMT3Translator = require('./HyMT3Translator');
+const Subtitle = require('./Subtitle');  // 字幕处理模块
 let disabled = false; // 用于禁用截图识别
 let tray = null;  // 用来存储系统托盘
 let hyMT3Translator = null;  // 存储 hy-mt3 翻译
@@ -314,6 +315,12 @@ module.exports = class MyApp {
       }
     });
 
+    // 读取和解析字幕文件
+    ipcMain.handle('readSubtitleFile', (ev, args) => {
+      const subtitle = new Subtitle();
+      return subtitle.readFile(args);
+    });
+
     // 拷贝文本到剪贴板
     ipcMain.handle('copy-text', (ev, args) => {
       clipboard.writeText(args);
@@ -324,6 +331,9 @@ module.exports = class MyApp {
       if (args.provider === 'hymt3') {
         // 如果还没有初始化翻译模块就初始化翻译模块
         if (hyMT3Translator === null) {
+          if (!this.options.options.hymt3ModelPath) {
+            return {result: 'error', msg: '您还没有设置 Hy-MT3 模型文件路径，请在设置中设置模型文件路径！'};
+          }
           const gpuOptions = {no_gpu: false, cuda: 'cuda', auto: 'auto'};
           hyMT3Translator = new HyMT3Translator({
             gpu: gpuOptions[this.options.options.hymt3Gpu],
@@ -337,7 +347,11 @@ module.exports = class MyApp {
         return await hyMT3Translator.translate({
           text: args.q,
           targetLang: args.to,
-          onChunk: chunk => {
+          prompt: args.prompt,
+          stream: args.stream,
+          contextSize: args.contextSize,
+          maxTokens: args.maxTokens,
+          onChunk: args.stream === false ? undefined : chunk => {
             mainWindow.webContents.send('llmResult', chunk);
           }
         });
@@ -415,6 +429,12 @@ module.exports = class MyApp {
     ipcMain.on('exportOcrMenu', (ev, args) => {
       // 弹出用于导出翻译结果的菜单
       ContextMenu.exportOcrMenu(args.x, args.y, args.result);
+    });
+
+    // 导出字幕翻译结果菜单请求
+    ipcMain.on('exportSubtitleMenu', (ev, args) => {
+      // 弹出用于导出字幕翻译结果的菜单
+      ContextMenu.exportSubtitleMenu(args.x, args.y, args.list, args.filePath);
     });
 
     // 通过浏览器打开链接地址

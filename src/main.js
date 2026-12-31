@@ -9,6 +9,7 @@ import historyPage from '@/components/history-page';  // 历史记录页
 import aboutPage from '@/components/about-page';  // 关于页
 import tessdataPage from '@/components/tessdata-page';  // tessdata模型文件管理页
 import favoritesPage from '@/components/favorites-page';
+import subtitlePage from '@/components/subtitle-page';
 import Vuex from 'vuex';
 
 Vue.use(routes);
@@ -51,6 +52,11 @@ const router = new routes({
       path: '/tessdata-page',
       component: tessdataPage,
       name: 'tessdataPage'
+    },
+    {
+      path: '/subtitle-page',
+      component: subtitlePage,
+      name: 'subtitlePage'
     }
   ]
 });

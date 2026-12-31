@@ -124,6 +124,48 @@ module.exports = class ContextMenu {
   }
 
   /**
+   * 创建并弹出字幕翻译结果导出菜单
+   * @param {number} x 菜单弹出位置的 X 坐标
+   * @param {number} y 菜单弹出位置的 Y 坐标
+   * @param {Array} list 字幕列表
+   * @param {string} sourcePath 原字幕文件路径
+   * @returns {void}
+   */
+  static exportSubtitleMenu(x, y, list, sourcePath) {
+    // 菜单模板
+    const menuTemplate = [
+      {
+        label: '导出为 SRT',
+        click() {
+          const exportResult = new ExportResult();
+          exportResult.subtitleResultSrt(list);
+        }
+      },
+      {
+        label: '导出为 ASS',
+        click() {
+          const exportResult = new ExportResult();
+          exportResult.subtitleResultAss(list, sourcePath);
+        }
+      },
+      {
+        label: '导出为 SSA',
+        click() {
+          const exportResult = new ExportResult();
+          exportResult.subtitleResultSsa(list, sourcePath);
+        }
+      }
+    ];
+    // 构建菜单项
+    const menu = Menu.buildFromTemplate(menuTemplate);
+    // 弹出菜单
+    menu.popup({
+      x: x,
+      y: y
+    });
+  }
+
+  /**
    * 创建并弹出表单文本编辑上下文菜单
    * @param {number} x 菜单弹出位置的 X 坐标
    * @param {number} y 菜单弹出位置的 Y 坐标

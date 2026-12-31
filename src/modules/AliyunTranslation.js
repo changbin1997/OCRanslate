@@ -19,11 +19,11 @@ module.exports = class AliyunTranslation {
     this.timeout = 15000;
   }
 
-  // RFC 3986 风格的 percent-encode
+  // RFC 3986 风格的 percent-encode（encodeURIComponent 不会编码 ! ' ( ) *，需要额外处理）
   _percentEncode(str) {
     return encodeURIComponent(str)
+      .replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())
       .replace(/\+/g, '%20')
-      .replace(/%2A/g, '%2A')
       .replace(/%7E/g, '~');
   }
 

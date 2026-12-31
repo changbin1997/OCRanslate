@@ -45,7 +45,7 @@ class HyMT3Translator {
 
     this.llama = null;
     this.model = null;
-    this.context = null;
+    this.contexts = new Map();  // 按上下文大小缓存上下文，避免不同场景重复创建
     this._initPromise = null;
     this._queue = Promise.resolve();
     this._disposed = false;
@@ -55,7 +55,7 @@ class HyMT3Translator {
     if (this._disposed) {
       throw new Error('翻译器已销毁，请重新实例化');
     }
-    if (this.context) return;
+    if (this.model) return;
     if (this._initPromise) return this._initPromise;
 
     this._initPromise = (async () => {
@@ -66,9 +66,8 @@ class HyMT3Translator {
         modelPath: this.config.modelPath,
         gpuLayers: this.config.gpuLayers,
       });
-      this.context = await this.model.createContext({
-        contextSize: this.config.contextSize,
-      });
+      // 预先创建默认大小的上下文
+      await this.getContext(this.config.contextSize);
     })();
 
     try {
@@ -76,6 +75,21 @@ class HyMT3Translator {
     } finally {
       this._initPromise = null;
     }
+  }
+
+  /**
+   * 获取指定大小的上下文，不存在时基于已加载的模型创建
+   * @param {number} [contextSize] 上下文大小，默认使用初始化时的设置
+   * @returns {Promise<Object>} 上下文对象
+   */
+  async getContext(contextSize) {
+    const size = contextSize || this.config.contextSize;
+    if (this.contexts.has(size)) return this.contexts.get(size);
+    const context = await this.model.createContext({
+      contextSize: size,
+    });
+    this.contexts.set(size, context);
+    return context;
   }
 
   _enqueue(task) {
@@ -88,7 +102,10 @@ class HyMT3Translator {
    * @param {Object} params
    * @param {string} params.text 要翻译的字符串
    * @param {string} [params.targetLang='简体中文'] 目标语言
+   * @param {string} [params.prompt] 自定义完整提示词，传入时忽略 text 和 targetLang 自动构建的提示词
    * @param {boolean} [params.stream] 覆盖初始化时的 stream 设置
+   * @param {number} [params.contextSize] 覆盖初始化时的上下文大小
+   * @param {number} [params.maxTokens] 覆盖初始化时的最大输出 token 数
    * @param {(chunk: string) => void} [params.onChunk] 流式输出回调
    * @param {(payload: {result: 'success', src: string, dst?: string}) => void} [params.onComplete]
    * @param {(payload: {result: 'error', msg: string}) => void} [params.onError]
@@ -97,7 +114,10 @@ class HyMT3Translator {
     const {
       text = '',
       targetLang = '简体中文',
+      prompt: customPrompt,
       stream = this.config.stream,
+      contextSize,
+      maxTokens = this.config.maxTokens,
       onChunk,
       onComplete,
       onError,
@@ -124,14 +144,17 @@ class HyMT3Translator {
         await this.init();
 
         const { LlamaChatSession } = await loadLlamaCpp();
-        sequence = this.context.getSequence();
+        const context = await this.getContext(contextSize);
+        sequence = context.getSequence();
         session = new LlamaChatSession({
           contextSequence: sequence,
         });
 
-        const prompt = buildPrompt(text, targetLang);
+        const prompt = typeof customPrompt === 'string' && customPrompt !== ''
+          ? customPrompt
+          : buildPrompt(text, targetLang);
         const rawResult = await session.prompt(prompt, {
-          maxTokens: this.config.maxTokens,
+          maxTokens: maxTokens,
           temperature: this.config.temperature,
           topP: this.config.topP,
           topK: this.config.topK,
@@ -161,12 +184,16 @@ class HyMT3Translator {
         if (session) {
           try {
             session.dispose();
-          } catch (_) {}
+          } catch (_) {
+            // 忽略释放会话时的异常
+          }
         }
         if (sequence) {
           try {
             await sequence.dispose();
-          } catch (_) {}
+          } catch (_) {
+            // 忽略释放序列时的异常
+          }
         }
       }
     });
@@ -176,10 +203,14 @@ class HyMT3Translator {
     this._disposed = true;
     await this._queue.catch(() => {});
 
-    if (this.context) {
-      await this.context.dispose();
-      this.context = null;
+    for (const context of this.contexts.values()) {
+      try {
+        await context.dispose();
+      } catch (_) {
+        // 忽略释放上下文时的异常
+      }
     }
+    this.contexts.clear();
     if (this.model) {
       await this.model.dispose();
       this.model = null;
